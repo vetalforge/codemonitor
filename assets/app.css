@@ -1,0 +1,213 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+}
+
+body {
+    background: #f4f6f8;
+    color: #17202a;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button {
+    font: inherit;
+}
+
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 16px;
+    background: #ffffff;
+    border-bottom: 1px solid #d8dee6;
+}
+
+.title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+}
+
+.muted {
+    color: #627184;
+    font-size: 13px;
+}
+
+.student-shell {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+.student-editor {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 52px);
+}
+
+.admin-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(160px, 1fr));
+    gap: 10px;
+    padding: 10px;
+    min-height: calc(100vh - 52px);
+}
+
+.student-card {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #d8dee6;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    border-bottom: 1px solid #e3e8ef;
+    background: #fbfcfd;
+}
+
+.card-title {
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #6a7685;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.status::before {
+    width: 8px;
+    height: 8px;
+    content: "";
+    border-radius: 999px;
+    background: #a9b4c2;
+}
+
+.status.online::before {
+    background: #168a4a;
+}
+
+.open-btn,
+.close-btn {
+    height: 28px;
+    border: 1px solid #cbd4df;
+    border-radius: 5px;
+    background: #ffffff;
+    color: #263241;
+    cursor: pointer;
+}
+
+.open-btn {
+    width: 32px;
+    line-height: 1;
+}
+
+.close-btn {
+    padding: 0 12px;
+}
+
+.open-btn:hover,
+.close-btn:hover {
+    background: #edf2f7;
+}
+
+.editor-wrap {
+    flex: 1;
+    min-height: 0;
+    background: #ffffff;
+}
+
+.editor-wrap .cm-editor {
+    height: 100%;
+    min-height: 100%;
+    font-size: 14px;
+    background: #ffffff;
+}
+
+.student-editor .editor-wrap {
+    min-height: calc(100vh - 52px);
+    border-top: 1px solid #d8dee6;
+}
+
+.student-editor .cm-content {
+    min-height: calc(100vh - 60px);
+}
+
+.editor-wrap.compact .cm-editor {
+    font-size: 12px;
+}
+
+.editor-wrap .cm-scroller {
+    font-family: "Cascadia Code", Consolas, "Liberation Mono", monospace;
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    padding: 28px;
+    background: rgba(18, 27, 38, 0.58);
+    z-index: 20;
+}
+
+.modal {
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.modal .editor-wrap {
+    min-height: 0;
+}
+
+@media (max-width: 1100px) {
+    .admin-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-backdrop {
+        padding: 10px;
+    }
+}
