@@ -1,10 +1,12 @@
 import React, {useEffect, useRef, useState} from "https://esm.sh/react@18.2.0";
 import {createRoot} from "https://esm.sh/react-dom@18.2.0/client";
-import {EditorState} from "https://esm.sh/@codemirror/state@6.4.1";
-import {EditorView, keymap, lineNumbers} from "https://esm.sh/@codemirror/view@6.26.3";
-import {defaultKeymap, history, historyKeymap} from "https://esm.sh/@codemirror/commands@6.6.0";
-import {bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting} from "https://esm.sh/@codemirror/language@6.10.2";
-import {python} from "https://esm.sh/@codemirror/lang-python@6.1.6";
+// All CodeMirror packages are resolved together by the CDN. Previously fixed,
+// incompatible package versions created different language-parser instances.
+import {EditorState} from "https://esm.sh/@codemirror/state";
+import {EditorView, keymap, lineNumbers} from "https://esm.sh/@codemirror/view";
+import {defaultKeymap, history, historyKeymap} from "https://esm.sh/@codemirror/commands";
+import {bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting} from "https://esm.sh/@codemirror/language";
+import {python} from "https://esm.sh/@codemirror/lang-python";
 
 const base = window.APP_BASE || "";
 const api = (path) => `${base}${path}`;
