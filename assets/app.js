@@ -4,8 +4,8 @@ import {createRoot} from "https://esm.sh/react-dom@18.2.0/client";
 // incompatible package versions created different language-parser instances.
 import {EditorState} from "https://esm.sh/@codemirror/state";
 import {EditorView, keymap, lineNumbers} from "https://esm.sh/@codemirror/view";
-import {defaultKeymap, history, historyKeymap} from "https://esm.sh/@codemirror/commands";
-import {bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting} from "https://esm.sh/@codemirror/language";
+import {defaultKeymap, history, historyKeymap, indentWithTab} from "https://esm.sh/@codemirror/commands";
+import {bracketMatching, defaultHighlightStyle, indentOnInput, indentUnit, syntaxHighlighting} from "https://esm.sh/@codemirror/language";
 import {python} from "https://esm.sh/@codemirror/lang-python";
 
 const base = window.APP_BASE || "";
@@ -30,10 +30,12 @@ function editorExtensions({readOnly, onChange}) {
         lineNumbers(),
         history(),
         indentOnInput(),
+        indentUnit.of("    "),
+        EditorState.tabSize.of(4),
         bracketMatching(),
         python(),
         syntaxHighlighting(defaultHighlightStyle, {fallback: true}),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
         EditorState.readOnly.of(readOnly),
         EditorView.editable.of(!readOnly),
         EditorView.lineWrapping,
