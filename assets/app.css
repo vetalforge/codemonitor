@@ -51,7 +51,7 @@ button {
 .student-shell {
     flex: 1;
     display: flex;
-    min-height: 0;
+    min-height: 160px;
 }
 
 .student-editor {
@@ -65,7 +65,8 @@ button {
     flex: 1;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(160px, 1fr));
+    grid-auto-rows: 220px;
+    align-content: start;
     gap: 10px;
     padding: 10px;
     min-height: calc(100vh - 52px);
@@ -73,7 +74,7 @@ button {
 
 .student-card {
     min-width: 0;
-    min-height: 0;
+    min-height: 220px;
     display: flex;
     flex-direction: column;
     background: #ffffff;
@@ -95,6 +96,16 @@ button {
 .card-title {
     font-size: 13px;
     font-weight: 650;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
 }
 
 .status {
@@ -119,7 +130,8 @@ button {
 }
 
 .open-btn,
-.close-btn {
+.close-btn,
+.reset-btn {
     height: 28px;
     border: 1px solid #cbd4df;
     border-radius: 5px;
@@ -128,9 +140,21 @@ button {
     cursor: pointer;
 }
 
-.open-btn {
-    width: 32px;
+.open-btn,
+.reset-btn {
+    min-width: 32px;
+    padding: 0 8px;
     line-height: 1;
+}
+
+.reset-btn {
+    border-color: #f5c2c7;
+    background: #fff5f5;
+    color: #b42318;
+}
+
+.reset-btn:hover {
+    background: #fee4e2;
 }
 
 .close-btn {
@@ -210,4 +234,53 @@ button {
     .modal-backdrop {
         padding: 10px;
     }
+}
+/* Name prompt modal */
+.name-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 30;
+}
+
+.name-modal {
+    background: #fff;
+    padding: 20px 24px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    max-width: 300px;
+    width: 100%;
+    text-align: center;
+}
+
+.name-modal h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.name-modal input {
+    width: 100%;
+    padding: 6px 8px;
+    margin-bottom: 12px;
+    border: 1px solid #cbd4df;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.name-modal button {
+    padding: 6px 12px;
+    background: #168a4a;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.name-modal button:hover {
+    background: #136c3b;
 }

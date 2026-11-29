@@ -11,21 +11,12 @@ import {python} from "https://esm.sh/@codemirror/lang-python";
 const base = window.APP_BASE || "";
 const api = (path) => `${base}${path}`;
 const h = React.createElement;
-const emptyStudents = Object.fromEntries(
-    Array.from({length: 16}, (_, index) => {
-        const id = String(index + 1).padStart(2, "0");
-        return [id, {code: "", online: false, last_seen: 0}];
-    }),
-);
 const starterCode = "# Напишіть Python-код тут\n";
 
 function editorExtensions({readOnly, onChange}) {
     const emitChange = (view) => {
-        if (onChange) {
-            onChange(view.state.doc.toString());
-        }
+        if (onChange) onChange(view.state.doc.toString());
     };
-
     return [
         lineNumbers(),
         history(),
@@ -40,24 +31,11 @@ function editorExtensions({readOnly, onChange}) {
         EditorView.editable.of(!readOnly),
         EditorView.lineWrapping,
         EditorView.domEventHandlers({
-            input: (_event, view) => {
-                emitChange(view);
-                return false;
-            },
-            paste: (_event, view) => {
-                window.setTimeout(() => emitChange(view), 0);
-                return false;
-            },
-            drop: (_event, view) => {
-                window.setTimeout(() => emitChange(view), 0);
-                return false;
-            },
+            input: (_, view) => {emitChange(view); return false;},
+            paste: (_, view) => {window.setTimeout(() => emitChange(view), 0); return false;},
+            drop:  (_, view) => {window.setTimeout(() => emitChange(view), 0); return false;},
         }),
-        EditorView.updateListener.of((update) => {
-            if (update.docChanged && onChange) {
-                emitChange(update.view);
-            }
-        }),
+        EditorView.updateListener.of((u) => {if (u.docChanged && onChange) emitChange(u.view);})
     ];
 }
 
@@ -67,61 +45,41 @@ function CodeEditor({value, onChange, readOnly = false, compact = false}) {
     const onChangeRef = useRef(onChange);
     const lastEmittedRef = useRef(value || "");
 
-    useEffect(() => {
-        onChangeRef.current = onChange;
-    }, [onChange]);
+    useEffect(() => {onChangeRef.current = onChange;}, [onChange]);
 
     useEffect(() => {
-        if (!hostRef.current) {
-            return undefined;
-        }
-
+        if (!hostRef.current) return undefined;
         const view = new EditorView({
             parent: hostRef.current,
             state: EditorState.create({
                 doc: value || "",
                 extensions: editorExtensions({
                     readOnly,
-                    onChange: (nextValue) => onChangeRef.current?.(nextValue),
-                }),
-            }),
+                    onChange: (next) => onChangeRef.current?.(next)
+                })
+            })
         });
         viewRef.current = view;
         lastEmittedRef.current = value || "";
-
-        const emitIfChanged = () => {
-            if (!onChangeRef.current || !viewRef.current) {
-                return;
+        const timer = readOnly ? null : window.setInterval(() => {
+            if (!onChangeRef.current || !viewRef.current) return;
+            const next = viewRef.current.state.doc.toString();
+            if (next !== lastEmittedRef.current) {
+                lastEmittedRef.current = next;
+                onChangeRef.current(next);
             }
-            const nextValue = viewRef.current.state.doc.toString();
-            if (nextValue !== lastEmittedRef.current) {
-                lastEmittedRef.current = nextValue;
-                onChangeRef.current(nextValue);
-            }
-        };
-        const timer = readOnly ? null : window.setInterval(emitIfChanged, 500);
-
-        return () => {
-            if (timer) {
-                window.clearInterval(timer);
-            }
-            view.destroy();
-            viewRef.current = null;
-        };
+        }, 500);
+        return () => {if (timer) window.clearInterval(timer); view.destroy(); viewRef.current = null;};
     }, [readOnly]);
 
     useEffect(() => {
         const view = viewRef.current;
-        if (!view) {
-            return;
-        }
+        if (!view) return;
         const current = view.state.doc.toString();
         const next = value || "";
         if (current !== next) {
             lastEmittedRef.current = next;
-            view.dispatch({
-                changes: {from: 0, to: current.length, insert: next},
-            });
+            view.dispatch({changes: {from: 0, to: current.length, insert: next}});
         }
     }, [value]);
 
@@ -129,172 +87,240 @@ function CodeEditor({value, onChange, readOnly = false, compact = false}) {
 }
 
 async function postJson(path, payload) {
-    const response = await fetch(api(path), {
+    const resp = await fetch(api(path), {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(payload),
+        body: JSON.stringify(payload)
     });
-
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-    }
-
-    return response.json();
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return resp.json();
 }
 
 function StudentApp({studentId}) {
+    const [name, setName] = useState(() => {
+        const stored = localStorage.getItem('student_name');
+        return stored && stored.trim() !== '' ? stored : null;
+    });
     const [code, setCode] = useState(starterCode);
-    const [state, setState] = useState("ready");
+    const [state, setState] = useState('ready');
     const saveTimer = useRef(null);
+    const [showPrompt, setShowPrompt] = useState(!studentId && !name);
+    const identifier = studentId || name;
+
+    function resetLocalSession() {
+        localStorage.removeItem('student_name');
+        window.clearTimeout(saveTimer.current);
+        setCode(starterCode);
+        setName(null);
+        setShowPrompt(true);
+        setState('ready');
+    }
 
     useEffect(() => {
-        fetch(api("/api/session"))
-            .then((response) => response.json())
-            .then((data) => {
-                const savedCode = data.students?.[studentId]?.code;
-                if (typeof savedCode === "string" && savedCode !== "") {
-                    setCode(savedCode);
+        if (studentId) {
+            fetch(api('/api/session')).then(r => r.json()).then(d => {
+                const saved = d.students?.[studentId]?.code;
+                if (typeof saved === 'string' && saved) setCode(saved);
+            }).catch(() => setState('connection error'));
+            postJson('/api/heartbeat', {student_name: identifier, create: true}).catch(() => setState('connection error'));
+            const t = setInterval(() => postJson('/api/heartbeat', {student_name: identifier, create: true}).catch(() => setState('connection error')), 5000);
+            return () => clearInterval(t);
+        }
+        if (!studentId && name) {
+            let alive = true;
+            fetch(api('/api/session')).then(r => r.json()).then(d => {
+                if (!alive) return;
+                const list = Object.values(d.students || {});
+                const saved = list.find(s => s.name === name);
+                if (!saved) {
+                    // Session was reset by admin while client was away
+                    resetLocalSession();
+                    return;
                 }
-            })
-            .catch(() => setState("connection error"));
-        postJson("/api/heartbeat", {student_id: studentId}).catch(() => setState("connection error"));
-        const timer = window.setInterval(() => {
-            postJson("/api/heartbeat", {student_id: studentId}).catch(() => setState("connection error"));
-        }, 5000);
+                if (typeof saved.code === 'string' && saved.code !== '') {
+                    setCode(saved.code);
+                }
+            }).catch(() => setState('connection error'));
 
-        return () => window.clearInterval(timer);
-    }, [studentId]);
+            const sendHeartbeat = () => {
+                postJson('/api/heartbeat', {student_name: name})
+                    .then(res => {
+                        if (alive && res.reset) {
+                            resetLocalSession();
+                        }
+                    })
+                    .catch(() => setState('connection error'));
+            };
+            sendHeartbeat();
+            const t = setInterval(sendHeartbeat, 5000);
+            return () => {alive = false; clearInterval(t);};
+        }
+    }, [studentId, name]);
 
-    function scheduleSave(nextCode) {
-        setCode(nextCode);
-        setState("editing");
-        window.clearTimeout(saveTimer.current);
-        saveTimer.current = window.setTimeout(() => {
-            postJson("/api/code", {student_id: studentId, code: nextCode})
-                .then(() => setState("saved"))
-                .catch(() => setState("connection error"));
+    function scheduleSave(next) {
+        setCode(next);
+        if (!identifier) return;
+        setState('editing');
+        clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => {
+            postJson('/api/code', {student_name: identifier, code: next})
+                .then(() => setState('saved'))
+                .catch(() => setState('connection error'));
         }, 300);
     }
 
-    return h(
-        "main",
-        {className: "page"},
-        h(
-            "header",
-            {className: "topbar"},
-            h("h1", {className: "title"}, `Python Editor — Student ${studentId}`),
-            h("span", {className: "muted"}, state),
+    function NamePrompt() {
+        const [input, setInput] = useState('');
+        const [submitting, setSubmitting] = useState(false);
+
+        async function submit() {
+            const t = input.trim();
+            if (!t || submitting) return;
+            setSubmitting(true);
+            try {
+                await postJson('/api/heartbeat', {student_name: t, create: true});
+                localStorage.setItem('student_name', t);
+                setName(t);
+                setShowPrompt(false);
+            } catch {
+                setState('connection error');
+            } finally {
+                setSubmitting(false);
+            }
+        }
+
+        return h('div', {className: 'name-modal-backdrop'},
+            h('div', {className: 'name-modal'},
+                h('h2', null, 'Введіть ваше ім’я'),
+                h('input', {
+                    type: 'text',
+                    value: input,
+                    autoFocus: true,
+                    onInput: e => setInput(e.target.value),
+                    onKeyDown: e => {if (e.key === 'Enter') submit();},
+                    placeholder: 'Ім’я та прізвище'
+                }),
+                h('button', {type: 'button', disabled: submitting, onClick: submit}, submitting ? '...' : 'Почати')
+            )
+        );
+    }
+
+    const titleSuffix = studentId ? ` — Student ${studentId}` : (name ? ` — ${name}` : '');
+
+    return h('main', {className: 'page'},
+        showPrompt && h(NamePrompt),
+        h('header', {className: 'topbar'},
+            h('h1', {className: 'title'}, `Python Editor${titleSuffix}`),
+            h('span', {className: 'muted'}, state)
         ),
-        h(
-            "section",
-            {className: "student-shell"},
-            h(
-                "div",
-                {className: "student-editor"},
-                h(CodeEditor, {value: code, onChange: scheduleSave}),
-            ),
-        ),
+        h('section', {className: 'student-shell'},
+            h('div', {className: 'student-editor'},
+                h(CodeEditor, {value: code, onChange: scheduleSave})
+            )
+        )
     );
 }
 
+function studentNameOrId(student, id) {
+    return student?.name || `Student ${id}`;
+}
+
 function AdminApp() {
-    const [students, setStudents] = useState(emptyStudents);
+    const [students, setStudents] = useState({});
     const [expandedId, setExpandedId] = useState(null);
 
     useEffect(() => {
         let alive = true;
-
         async function load() {
             try {
-                const response = await fetch(api("/api/session"));
-                const data = await response.json();
+                const resp = await fetch(api('/api/session'));
+                const data = await resp.json();
                 if (alive && data.students) {
-                    setStudents({...emptyStudents, ...data.students});
+                    setStudents(data.students);
                 }
-            } catch {
-                // Keep the last visible state during short network interruptions.
-            }
+            } catch {}
         }
-
         load();
-        const timer = window.setInterval(load, 800);
-        return () => {
-            alive = false;
-            window.clearInterval(timer);
-        };
+        const timer = setInterval(load, 800);
+        return () => {alive = false; clearInterval(timer);};
     }, []);
 
-    const ids = Object.keys(emptyStudents);
+    async function resetStudent(id, e) {
+        e.stopPropagation();
+        try {
+            await postJson('/api/reset', {id});
+            setStudents(prev => {
+                const next = {...prev};
+                delete next[id];
+                return next;
+            });
+            if (expandedId === id) {
+                setExpandedId(null);
+            }
+        } catch {}
+    }
+
+    // Sort newest students first (by created_at descending)
+    const sortedEntries = Object.entries(students).sort(([, a], [, b]) => {
+        return (b.created_at || 0) - (a.created_at || 0);
+    });
     const expanded = expandedId ? students[expandedId] : null;
 
-    return h(
-        "main",
-        {className: "page"},
-        h(
-            "header",
-            {className: "topbar"},
-            h("h1", {className: "title"}, "Code Monitor"),
-            h("span", {className: "muted"}, "16 students · polling 800 ms"),
+    return h('main', {className: 'page'},
+        h('header', {className: 'topbar'},
+            h('h1', {className: 'title'}, 'Code Monitor'),
+            h('span', {className: 'muted'}, `${sortedEntries.length} students · polling 800 ms`)
         ),
-        h(
-            "section",
-            {className: "admin-grid"},
-            ids.map((id) => h(
-                "article",
-                {className: "student-card", key: id},
-                h(
-                    "div",
-                    {className: "card-head"},
-                    h("span", {className: "card-title"}, `Учень ${id}`),
-                    h(
-                        "span",
-                        {className: `status ${students[id]?.online ? "online" : ""}`},
-                        students[id]?.online ? "online" : "offline",
+        h('section', {className: 'admin-grid'},
+            sortedEntries.map(([id, student]) =>
+                h('article', {className: 'student-card', key: id},
+                    h('div', {className: 'card-head'},
+                        h('span', {className: 'card-title'}, studentNameOrId(student, id)),
+                        h('div', {className: 'card-actions'},
+                            h('span', {className: `status ${student?.online ? 'online' : ''}`},
+                                student?.online ? 'online' : 'offline'),
+                            h('button', {
+                                className: 'reset-btn',
+                                type: 'button',
+                                title: 'Скинути сесію',
+                                onClick: e => resetStudent(id, e)
+                            }, '↺'),
+                            h('button', {
+                                className: 'open-btn',
+                                type: 'button',
+                                title: 'Збільшити',
+                                onClick: () => setExpandedId(id)
+                            }, '⛶')
+                        )
                     ),
-                    h(
-                        "button",
-                        {
-                            className: "open-btn",
-                            type: "button",
-                            title: "Збільшити",
-                            onClick: () => setExpandedId(id),
-                        },
-                        "⛶",
-                    ),
+                    h(CodeEditor, {value: student?.code || '', readOnly: true, compact: true})
+                )
+            )
+        ),
+        expandedId && h('div', {className: 'modal-backdrop', onClick: () => setExpandedId(null)},
+            h('section', {className: 'modal', onClick: e => e.stopPropagation()},
+                h('div', {className: 'card-head'},
+                    h('span', {className: 'card-title'}, studentNameOrId(expanded, expandedId)),
+                    h('div', {className: 'card-actions'},
+                        h('span', {className: `status ${expanded?.online ? 'online' : ''}`},
+                            expanded?.online ? 'online' : 'offline'),
+                        h('button', {
+                            className: 'reset-btn',
+                            type: 'button',
+                            title: 'Скинути сесію',
+                            onClick: e => resetStudent(expandedId, e)
+                        }, 'Скинути'),
+                        h('button', {className: 'close-btn', type: 'button', onClick: () => setExpandedId(null)}, 'Закрити')
+                    )
                 ),
-                h(CodeEditor, {value: students[id]?.code || "", readOnly: true, compact: true}),
-            )),
-        ),
-        expandedId && h(
-            "div",
-            {className: "modal-backdrop", onClick: () => setExpandedId(null)},
-            h(
-                "section",
-                {className: "modal", onClick: (event) => event.stopPropagation()},
-                h(
-                    "div",
-                    {className: "card-head"},
-                    h("span", {className: "card-title"}, `Учень ${expandedId}`),
-                    h(
-                        "span",
-                        {className: `status ${expanded?.online ? "online" : ""}`},
-                        expanded?.online ? "online" : "offline",
-                    ),
-                    h(
-                        "button",
-                        {className: "close-btn", type: "button", onClick: () => setExpandedId(null)},
-                        "Закрити",
-                    ),
-                ),
-                h(CodeEditor, {value: expanded?.code || "", readOnly: true}),
-            ),
-        ),
+                h(CodeEditor, {value: expanded?.code || '', readOnly: true})
+            )
+        )
     );
 }
 
-const root = createRoot(document.getElementById("root"));
-
-if (window.APP_MODE === "student") {
+const root = createRoot(document.getElementById('root'));
+if (window.APP_MODE === 'student') {
     root.render(h(StudentApp, {studentId: window.STUDENT_ID}));
 } else {
     root.render(h(AdminApp));
