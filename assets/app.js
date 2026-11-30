@@ -138,29 +138,32 @@ function StudentApp({studentId}) {
 
     useEffect(() => {
         if (studentId) {
-            fetch(api('/api/session')).then(r => r.json()).then(d => {
-                const saved = d.students?.[studentId]?.code;
-                if (typeof saved === 'string' && saved) setCode(saved);
-            }).catch(() => setState('connection error'));
+            fetch(api(`/api/student?student_name=${encodeURIComponent(studentId)}`))
+                .then(r => r.json())
+                .then(d => {
+                    if (typeof d.code === 'string' && d.code) setCode(d.code);
+                })
+                .catch(() => setState('connection error'));
             postJson('/api/heartbeat', {student_name: identifier, create: true}).catch(() => setState('connection error'));
             const t = setInterval(() => postJson('/api/heartbeat', {student_name: identifier, create: true}).catch(() => setState('connection error')), 5000);
             return () => clearInterval(t);
         }
         if (!studentId && name) {
             let alive = true;
-            fetch(api('/api/session')).then(r => r.json()).then(d => {
-                if (!alive) return;
-                const list = Object.values(d.students || {});
-                const saved = list.find(s => s.name === name);
-                if (!saved) {
-                    // Session was reset by admin while client was away
-                    resetLocalSession();
-                    return;
-                }
-                if (typeof saved.code === 'string' && saved.code !== '') {
-                    setCode(saved.code);
-                }
-            }).catch(() => setState('connection error'));
+            fetch(api(`/api/student?student_name=${encodeURIComponent(name)}`))
+                .then(r => r.json())
+                .then(d => {
+                    if (!alive) return;
+                    if (!d.exists) {
+                        // Session was reset by admin while client was away
+                        resetLocalSession();
+                        return;
+                    }
+                    if (typeof d.code === 'string' && d.code !== '') {
+                        setCode(d.code);
+                    }
+                })
+                .catch(() => setState('connection error'));
 
             const sendHeartbeat = () => {
                 postJson('/api/heartbeat', {student_name: name})
@@ -362,14 +365,23 @@ function studentNameOrId(student, id) {
 }
 
 function AdminApp() {
+    const [authenticated, setAuthenticated] = useState(Boolean(window.ADMIN_AUTH));
     const [students, setStudents] = useState({});
     const [expandedId, setExpandedId] = useState(null);
 
     useEffect(() => {
+        if (!authenticated) return undefined;
         let alive = true;
         async function load() {
             try {
                 const resp = await fetch(api('/api/session'));
+                if (resp.status === 401) {
+                    if (alive) {
+                        setAuthenticated(false);
+                        setStudents({});
+                    }
+                    return;
+                }
                 const data = await resp.json();
                 if (alive && data.students) {
                     setStudents(data.students);
@@ -379,12 +391,21 @@ function AdminApp() {
         load();
         const timer = setInterval(load, 800);
         return () => {alive = false; clearInterval(timer);};
-    }, []);
+    }, [authenticated]);
 
     async function resetStudent(id, e) {
         e.stopPropagation();
         try {
-            await postJson('/api/reset', {id});
+            const resp = await fetch(api('/api/reset'), {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({id})
+            });
+            if (resp.status === 401) {
+                setAuthenticated(false);
+                return;
+            }
+            if (!resp.ok) return;
             setStudents(prev => {
                 const next = {...prev};
                 delete next[id];
@@ -396,6 +417,59 @@ function AdminApp() {
         } catch {}
     }
 
+    async function logout() {
+        try {
+            await postJson('/api/admin/logout', {});
+        } catch {}
+        setStudents({});
+        setExpandedId(null);
+        setAuthenticated(false);
+    }
+
+    function AdminLoginModal() {
+        const [password, setPassword] = useState('');
+        const [error, setError] = useState('');
+        const [submitting, setSubmitting] = useState(false);
+
+        async function submit() {
+            if (!password || submitting) return;
+            setSubmitting(true);
+            setError('');
+            try {
+                const resp = await fetch(api('/api/admin/login'), {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({password})
+                });
+                if (resp.ok) {
+                    setAuthenticated(true);
+                    return;
+                }
+                setError(resp.status === 403 ? 'Невірний пароль або токен' : `Помилка (${resp.status})`);
+            } catch {
+                setError('Помилка з’єднання');
+            } finally {
+                setSubmitting(false);
+            }
+        }
+
+        return h('div', {className: 'name-modal-backdrop'},
+            h('div', {className: 'name-modal'},
+                h('h2', null, 'Доступ до панелі вчителя'),
+                h('input', {
+                    type: 'password',
+                    value: password,
+                    autoFocus: true,
+                    onInput: e => setPassword(e.target.value),
+                    onKeyDown: e => {if (e.key === 'Enter') submit();},
+                    placeholder: 'Пароль або токен'
+                }),
+                error && h('div', {className: 'auth-error'}, error),
+                h('button', {type: 'button', disabled: submitting, onClick: submit}, submitting ? '...' : 'Увійти')
+            )
+        );
+    }
+
     // Sort newest students first (by created_at descending)
     const sortedEntries = Object.entries(students).sort(([, a], [, b]) => {
         return (b.created_at || 0) - (a.created_at || 0);
@@ -403,9 +477,13 @@ function AdminApp() {
     const expanded = expandedId ? students[expandedId] : null;
 
     return h('main', {className: 'page'},
+        !authenticated && h(AdminLoginModal),
         h('header', {className: 'topbar'},
             h('h1', {className: 'title'}, 'Code Monitor'),
-            h('span', {className: 'muted'}, `${sortedEntries.length} students · polling 800 ms`)
+            h('div', {className: 'topbar-actions'},
+                authenticated && h('span', {className: 'muted'}, `${sortedEntries.length} students · polling 800 ms`),
+                authenticated && h('button', {className: 'close-btn', type: 'button', onClick: logout}, 'Вийти')
+            )
         ),
         h('section', {className: 'admin-grid'},
             sortedEntries.map(([id, student]) =>

@@ -119,6 +119,69 @@ function request_json(): array {
     return is_array($data) ? $data : [];
 }
 
+function load_admin_password(): string {
+    $envPath = __DIR__ . DIRECTORY_SEPARATOR . '.env';
+    if (is_file($envPath) && is_readable($envPath)) {
+        $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+                continue;
+            }
+            $pos = strpos($trimmed, '=');
+            if ($pos === false) {
+                continue;
+            }
+            $key = trim(substr($trimmed, 0, $pos));
+            if ($key !== 'ADMIN_PASSWORD') {
+                continue;
+            }
+            $val = trim(substr($trimmed, $pos + 1));
+            if (strlen($val) >= 2 && (($val[0] === '"' && $val[-1] === '"') || ($val[0] === "'" && $val[-1] === "'"))) {
+                $val = substr($val, 1, -1);
+            }
+            if ($val !== '') {
+                return $val;
+            }
+        }
+    }
+
+    $configPath = __DIR__ . DIRECTORY_SEPARATOR . 'config.php';
+    if (is_file($configPath)) {
+        $cfg = require $configPath;
+        if (is_array($cfg) && is_string($cfg['admin_password'] ?? null)) {
+            return $cfg['admin_password'];
+        }
+    }
+
+    return '';
+}
+
+function admin_session_start(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+    $cookiePath = base_url() ?: '/';
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => $cookiePath,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+function is_admin_authenticated(): bool {
+    admin_session_start();
+    return !empty($_SESSION['is_admin']);
+}
+
+function require_admin(): void {
+    if (!is_admin_authenticated()) {
+        json_response(['success' => false, 'error' => 'unauthorized'], 401);
+    }
+}
+
 function json_response(array $payload, int $status = 200): never {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -127,6 +190,7 @@ function json_response(array $payload, int $status = 200): never {
 }
 
 function render_page(string $title, string $mode, ?string $studentId = null): never {
+    $adminAuth = $mode === 'admin' ? is_admin_authenticated() : false;
     ?>
     <!doctype html>
     <html lang="uk">
@@ -142,6 +206,7 @@ function render_page(string $title, string $mode, ?string $studentId = null): ne
             window.APP_MODE = <?= json_encode($mode) ?>;
             window.STUDENT_ID = <?= json_encode($studentId) ?>;
             window.APP_BASE = <?= json_encode(base_url()) ?>;
+            window.ADMIN_AUTH = <?= json_encode($adminAuth) ?>;
         </script>
         <script type="module" src="<?= htmlspecialchars(asset_url('/assets/app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     </body>
@@ -164,7 +229,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // ----- Routing -----------------------------------------------------------
 if ($method === 'GET' && ($path === '/' || $path === '')) {
-    header('Location: ' . asset_url('/admin'));
+    header('Location: ' . asset_url('/student/editor'));
     exit;
 }
 
@@ -233,7 +298,54 @@ if ($method === 'POST' && $path === '/api/heartbeat') {
     json_response(['success' => true, 'reset' => false]);
 }
 
+if ($method === 'POST' && $path === '/api/admin/login') {
+    $data = request_json();
+    $password = $data['password'] ?? null;
+    $expected = load_admin_password();
+    if (!is_string($password) || $expected === '' || !hash_equals($expected, $password)) {
+        json_response(['success' => false, 'error' => 'invalid_password'], 403);
+    }
+    admin_session_start();
+    session_regenerate_id(true);
+    $_SESSION['is_admin'] = true;
+    json_response(['success' => true]);
+}
+
+if ($method === 'POST' && $path === '/api/admin/logout') {
+    admin_session_start();
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(
+            session_name(),
+            '',
+            time() - 42000,
+            $params['path'],
+            $params['domain'],
+            $params['secure'],
+            $params['httponly']
+        );
+    }
+    session_destroy();
+    json_response(['success' => true]);
+}
+
+if ($method === 'GET' && $path === '/api/student') {
+    $name = $_GET['student_name'] ?? null;
+    if (!is_string($name) || trim($name) === '') {
+        json_response(['success' => false, 'error' => 'invalid_request'], 400);
+    }
+    $name = trim($name);
+    $byName = !is_student_id($name);
+    $student = read_student_file(student_file($name, $byName));
+    if ($student === null) {
+        json_response(['exists' => false, 'code' => '']);
+    }
+    json_response(['exists' => true, 'code' => $student['code']]);
+}
+
 if ($method === 'POST' && $path === '/api/reset') {
+    require_admin();
     $data = request_json();
     $id = $data['id'] ?? null;
     $name = $data['student_name'] ?? null;
@@ -260,6 +372,7 @@ if ($method === 'POST' && $path === '/api/reset') {
 }
 
 if ($method === 'GET' && $path === '/api/session') {
+    require_admin();
     $now = time();
     $students = [];
     $dir = storage_dir();

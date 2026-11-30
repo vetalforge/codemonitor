@@ -285,6 +285,12 @@ button {
     background: #136c3b;
 }
 
+.auth-error {
+    margin: -4px 0 10px;
+    color: #b42318;
+    font-size: 13px;
+}
+
 /* Student Python execution & console */
 .topbar-actions {
     display: flex;
