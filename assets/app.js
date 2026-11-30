@@ -295,7 +295,7 @@ function StudentApp({studentId}) {
         );
     }
 
-    const titleSuffix = studentId ? ` — Student ${studentId}` : (name ? ` — ${name}` : '');
+    const studentLabel = studentId ? `Student ${studentId}` : name;
     const isBusy = pyStatus === 'loading' || pyStatus === 'running';
     const pyStatusLabel = {
         idle: 'Python не завантажено',
@@ -308,7 +308,10 @@ function StudentApp({studentId}) {
     return h('main', {className: 'page'},
         showPrompt && h(NamePrompt),
         h('header', {className: 'topbar'},
-            h('h1', {className: 'title'}, `Python Editor${titleSuffix}`),
+            h('div', {className: 'topbar-brand'},
+                h('h1', {className: 'title'}, 'PyPod'),
+                studentLabel && h('span', {className: 'student-label'}, studentLabel)
+            ),
             h('div', {className: 'topbar-actions'},
                 h('span', {className: 'muted'}, pyStatusLabel),
                 h('span', {className: 'muted'}, `· ${state}`),
@@ -479,7 +482,7 @@ function AdminApp() {
     return h('main', {className: 'page'},
         !authenticated && h(AdminLoginModal),
         h('header', {className: 'topbar'},
-            h('h1', {className: 'title'}, 'Code Monitor'),
+            h('h1', {className: 'title'}, 'PyPod'),
             h('div', {className: 'topbar-actions'},
                 authenticated && h('span', {className: 'muted'}, `${sortedEntries.length} students · polling 800 ms`),
                 authenticated && h('button', {className: 'close-btn', type: 'button', onClick: logout}, 'Вийти')
