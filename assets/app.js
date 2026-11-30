@@ -13,10 +13,17 @@ const api = (path) => `${base}${path}`;
 const h = React.createElement;
 const starterCode = "# Напишіть Python-код тут\n";
 
-function editorExtensions({readOnly, onChange}) {
+function editorExtensions({readOnly, onChange, onRun}) {
     const emitChange = (view) => {
         if (onChange) onChange(view.state.doc.toString());
     };
+    const runBinding = onRun ? [{
+        key: "Mod-Enter",
+        run: () => {
+            onRun();
+            return true;
+        }
+    }] : [];
     return [
         lineNumbers(),
         history(),
@@ -26,7 +33,7 @@ function editorExtensions({readOnly, onChange}) {
         bracketMatching(),
         python(),
         syntaxHighlighting(defaultHighlightStyle, {fallback: true}),
-        keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
+        keymap.of([...runBinding, indentWithTab, ...defaultKeymap, ...historyKeymap]),
         EditorState.readOnly.of(readOnly),
         EditorView.editable.of(!readOnly),
         EditorView.lineWrapping,
@@ -39,13 +46,15 @@ function editorExtensions({readOnly, onChange}) {
     ];
 }
 
-function CodeEditor({value, onChange, readOnly = false, compact = false}) {
+function CodeEditor({value, onChange, onRun, readOnly = false, compact = false}) {
     const hostRef = useRef(null);
     const viewRef = useRef(null);
     const onChangeRef = useRef(onChange);
+    const onRunRef = useRef(onRun);
     const lastEmittedRef = useRef(value || "");
 
     useEffect(() => {onChangeRef.current = onChange;}, [onChange]);
+    useEffect(() => {onRunRef.current = onRun;}, [onRun]);
 
     useEffect(() => {
         if (!hostRef.current) return undefined;
@@ -55,7 +64,8 @@ function CodeEditor({value, onChange, readOnly = false, compact = false}) {
                 doc: value || "",
                 extensions: editorExtensions({
                     readOnly,
-                    onChange: (next) => onChangeRef.current?.(next)
+                    onChange: (next) => onChangeRef.current?.(next),
+                    onRun: readOnly ? null : () => onRunRef.current?.()
                 })
             })
         });
@@ -103,9 +113,19 @@ function StudentApp({studentId}) {
     });
     const [code, setCode] = useState(starterCode);
     const [state, setState] = useState('ready');
+    const [pyStatus, setPyStatus] = useState('idle');
+    const [output, setOutput] = useState([]);
+    const [stdinText, setStdinText] = useState('');
     const saveTimer = useRef(null);
+    const workerRef = useRef(null);
+    const codeRef = useRef(code);
+    const stdinRef = useRef(stdinText);
+    const consoleBodyRef = useRef(null);
     const [showPrompt, setShowPrompt] = useState(!studentId && !name);
     const identifier = studentId || name;
+
+    codeRef.current = code;
+    stdinRef.current = stdinText;
 
     function resetLocalSession() {
         localStorage.removeItem('student_name');
@@ -157,6 +177,73 @@ function StudentApp({studentId}) {
         }
     }, [studentId, name]);
 
+    function appendOutput(kind, text) {
+        setOutput(prev => [...prev, {kind, text}]);
+    }
+
+    function ensureWorker() {
+        if (workerRef.current) return workerRef.current;
+        const worker = new Worker(api('/assets/pyodide-worker.js'));
+        worker.onmessage = (event) => {
+            const msg = event.data || {};
+            if (msg.type === 'status') {
+                setPyStatus(msg.status);
+            } else if (msg.type === 'stdout') {
+                appendOutput('stdout', msg.text);
+            } else if (msg.type === 'stderr' || msg.type === 'error') {
+                appendOutput('stderr', msg.text);
+            } else if (msg.type === 'done') {
+                setPyStatus('ready');
+            }
+        };
+        worker.onerror = (err) => {
+            appendOutput('stderr', `Worker error: ${err.message || 'unknown error'}\n`);
+            setPyStatus('error');
+        };
+        workerRef.current = worker;
+        return worker;
+    }
+
+    function runCode() {
+        if (pyStatus === 'loading' || pyStatus === 'running') return;
+        setOutput([]);
+        const worker = ensureWorker();
+        if (pyStatus === 'idle') {
+            setPyStatus('loading');
+        } else {
+            setPyStatus('running');
+        }
+        worker.postMessage({
+            type: 'run',
+            code: codeRef.current,
+            stdin: stdinRef.current
+        });
+    }
+
+    function stopCode() {
+        if (workerRef.current) {
+            workerRef.current.terminate();
+            workerRef.current = null;
+        }
+        setPyStatus('idle');
+        appendOutput('system', '\n[Виконання зупинено]\n');
+    }
+
+    useEffect(() => {
+        if (consoleBodyRef.current) {
+            consoleBodyRef.current.scrollTop = consoleBodyRef.current.scrollHeight;
+        }
+    }, [output]);
+
+    useEffect(() => {
+        return () => {
+            if (workerRef.current) {
+                workerRef.current.terminate();
+                workerRef.current = null;
+            }
+        };
+    }, []);
+
     function scheduleSave(next) {
         setCode(next);
         if (!identifier) return;
@@ -206,16 +293,65 @@ function StudentApp({studentId}) {
     }
 
     const titleSuffix = studentId ? ` — Student ${studentId}` : (name ? ` — ${name}` : '');
+    const isBusy = pyStatus === 'loading' || pyStatus === 'running';
+    const pyStatusLabel = {
+        idle: 'Python не завантажено',
+        loading: 'Завантаження Python…',
+        ready: 'Python готовий',
+        running: 'Виконується…',
+        error: 'Помилка Python'
+    }[pyStatus] || '';
 
     return h('main', {className: 'page'},
         showPrompt && h(NamePrompt),
         h('header', {className: 'topbar'},
             h('h1', {className: 'title'}, `Python Editor${titleSuffix}`),
-            h('span', {className: 'muted'}, state)
+            h('div', {className: 'topbar-actions'},
+                h('span', {className: 'muted'}, pyStatusLabel),
+                h('span', {className: 'muted'}, `· ${state}`),
+                isBusy
+                    ? h('button', {
+                        className: 'stop-btn',
+                        type: 'button',
+                        onClick: stopCode
+                    }, '■ Стоп')
+                    : h('button', {
+                        className: 'run-btn',
+                        type: 'button',
+                        title: 'Запустити (Ctrl+Enter)',
+                        onClick: runCode
+                    }, '▶ Запустити')
+            )
         ),
         h('section', {className: 'student-shell'},
             h('div', {className: 'student-editor'},
-                h(CodeEditor, {value: code, onChange: scheduleSave})
+                h(CodeEditor, {value: code, onChange: scheduleSave, onRun: runCode})
+            ),
+            h('aside', {className: 'student-console'},
+                h('div', {className: 'console-head'},
+                    h('span', {className: 'console-title'}, 'Консоль виводу'),
+                    h('button', {
+                        className: 'clear-btn',
+                        type: 'button',
+                        onClick: () => setOutput([])
+                    }, 'Очистити')
+                ),
+                h('pre', {className: 'console-body', ref: consoleBodyRef},
+                    output.length === 0
+                        ? h('span', {className: 'console-placeholder'}, 'Натисніть «▶ Запустити» або Ctrl+Enter, щоб виконати код.')
+                        : output.map((item, idx) =>
+                            h('span', {key: idx, className: `console-line console-${item.kind}`}, item.text)
+                        )
+                ),
+                h('details', {className: 'console-stdin'},
+                    h('summary', null, 'Вхідні дані (stdin для input())'),
+                    h('textarea', {
+                        value: stdinText,
+                        onInput: e => setStdinText(e.target.value),
+                        placeholder: 'Кожен рядок — окремий input()',
+                        rows: 3
+                    })
+                )
             )
         )
     );

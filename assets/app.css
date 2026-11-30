@@ -284,3 +284,163 @@ button {
 .name-modal button:hover {
     background: #136c3b;
 }
+
+/* Student Python execution & console */
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.run-btn,
+.stop-btn,
+.clear-btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.run-btn {
+    background: #168a4a;
+    color: #ffffff;
+}
+
+.run-btn:hover {
+    background: #136c3b;
+}
+
+.stop-btn {
+    background: #b42318;
+    color: #ffffff;
+}
+
+.stop-btn:hover {
+    background: #912018;
+}
+
+.clear-btn {
+    height: 26px;
+    padding: 0 10px;
+    background: #ffffff;
+    border-color: #cbd4df;
+    color: #263241;
+    font-weight: 500;
+}
+
+.clear-btn:hover {
+    background: #edf2f7;
+}
+
+.student-editor {
+    min-width: 0;
+}
+
+.student-console {
+    width: 38%;
+    min-width: 300px;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    background: #141a21;
+    color: #e6edf3;
+    border-left: 1px solid #d8dee6;
+}
+
+.console-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #1c242d;
+    border-bottom: 1px solid #2b3643;
+}
+
+.console-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #cfd8e3;
+}
+
+.console-body {
+    flex: 1;
+    min-height: 160px;
+    margin: 0;
+    padding: 12px;
+    overflow: auto;
+    font-family: "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.console-placeholder {
+    color: #7d8b99;
+}
+
+.console-stdout {
+    color: #e6edf3;
+}
+
+.console-stderr {
+    color: #ff7b72;
+}
+
+.console-system {
+    color: #8b98a6;
+    font-style: italic;
+}
+
+.console-stdin {
+    border-top: 1px solid #2b3643;
+    background: #182028;
+    padding: 8px 12px;
+}
+
+.console-stdin summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: #9fb0c2;
+    user-select: none;
+}
+
+.console-stdin textarea {
+    width: 100%;
+    margin-top: 8px;
+    padding: 6px 8px;
+    background: #0f141a;
+    color: #e6edf3;
+    border: 1px solid #303d4b;
+    border-radius: 4px;
+    font-family: "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    resize: vertical;
+}
+
+@media (max-width: 900px) {
+    .student-shell {
+        flex-direction: column;
+    }
+
+    .student-editor,
+    .student-editor .editor-wrap,
+    .student-editor .cm-content {
+        min-height: 320px;
+    }
+
+    .student-console {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        min-height: 220px;
+        border-left: none;
+        border-top: 1px solid #d8dee6;
+    }
+}
