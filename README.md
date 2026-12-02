@@ -1,109 +1,64 @@
 # Student Code Monitoring System
 
-A web-based system for monitoring students while they write code during programming lessons.
+A web-based system for monitoring students while they write and run Python code during programming lessons.
 
-The system allows a teacher to monitor up to 16 students simultaneously, view their current code, and track changes in near real time.
+The system allows a teacher to monitor students simultaneously, view their current code in near real time, and manage active sessions.
 
 ## Key Features
 
 ### Student Interface
-- Python 3+ code editor powered by CodeMirror 6.
-- Python syntax highlighting.
-- Line numbers.
-- Automatic code synchronization with the server.
-- Individual page for each student.
-- No code execution capability.
+- Python 3+ code editor powered by CodeMirror 6 with syntax highlighting and line numbers.
+- Client-side Python execution in an isolated Web Worker powered by Pyodide.
+- Automatic code synchronization with the server (debounced).
+- Heartbeat mechanism to track online/offline activity.
 
-### Teacher Dashboard
-- Simultaneous monitoring of up to 16 students.
-- 4×4 grid layout displaying student editors.
-- Real-time viewing of each student's current code.
-- Automatic updates without page reloads.
-- `online/offline` student status indicators.
-- Ability to open an individual student's editor in an expanded view.
+### Teacher Dashboard (`/admin`)
+- Password-protected admin session (`config.php` or `ADMIN_PASSWORD` in `.env`).
+- Simultaneous monitoring grid displaying student editors and code in near real time.
+- `online/offline` student status indicators (15s timeout).
+- Ability to inspect an individual student's editor in an expanded view and reset student sessions.
 
 ## Technology Stack
 
 | Component | Technologies |
 |---|---|
-| Frontend | React |
+| Frontend | React (ESM, no build step) |
 | Code Editor | CodeMirror 6 |
-| Syntax Highlighting | Python |
+| Python Runtime | Pyodide (Web Worker) |
 | Backend | PHP 8.2+ |
-| Data Exchange | HTTP API, Fetch API |
-| Data Storage | JSON files |
-| File Access Synchronization | `flock()` |
+| Data Exchange | HTTP API, Fetch API (polling) |
+| Data Storage | JSON files + `flock()` |
 
 ## Architectural Features
 
 - Data exchange is handled through HTTP polling without WebSockets.
-- Code changes are sent to the server using a debounce mechanism to avoid unnecessary HTTP requests.
-- Each student's current state is stored in a separate JSON file.
-- Code change history is not stored.
+- Code changes are sent to the server using a debounce mechanism (`MAX_CODE_BYTES = 200000`).
+- Each student's current state is stored in a separate JSON file in `storage/students/`.
 - Concurrent file access is synchronized using `flock()`.
 - Student activity is monitored through a heartbeat mechanism.
-- Student code is never executed on either the client or the server.
+- Student code is executed only on the client inside a Web Worker (`assets/pyodide-worker.js`), never on the PHP server.
 
 ## API
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/code` | Submit the student's current code |
-| GET | `/api/session` | Retrieve the current state of all students |
-| POST | `/api/heartbeat` | Update the student's activity status |
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/api/code` | Public | Submit the student's current code |
+| POST | `/api/heartbeat` | Public | Update the student's activity status |
+| GET | `/api/student` | Public | Retrieve a single student's saved code |
+| POST | `/api/admin/login` | Public | Start an authenticated admin session |
+| POST | `/api/admin/logout` | Public | Destroy the admin session |
+| GET | `/api/session` | Admin | Retrieve the current state of all students |
+| POST | `/api/reset` | Admin | Reset/remove a student's stored session |
 
 ## Environment Requirements
 
-The system requires:
-
 - PHP 8.2 or later.
-- HTTPS support.
-- Static file hosting.
-- Write access to the `storage` directory.
+- Static file hosting (e.g., Apache / XAMPP).
+- Write access to `storage/students/`.
 
-The system is designed to run on standard PHP shared hosting.
-
-The following are not required:
-- Laravel.
-- Node.js on the server.
-- WebSockets.
-- Redis.
-- MySQL.
-- Docker.
-- Supervisor.
-- A continuously running server process.
-
-## MVP Limitations
-
-The first version does not include:
-
-- Python code execution.
-- Automatic task evaluation.
-- Work history storage.
-- Database integration.
-- User registration.
-- Grading system.
-- Chat functionality.
-- Collaborative editing.
-- Project file management.
-- Terminal access.
-
-## Future Development
-
-The architecture allows for future expansion with the following features:
-
-- Python code execution in an isolated environment.
-- Creation and management of programming assignments.
-- Full user authentication.
-- Student work history.
-- Automatic assignment evaluation.
-- Grading system.
-- Lesson management.
-
-Any future execution of student code must take place in a separate isolated process or container, outside the web application's PHP process.
+The following are **not** required:
+- Laravel, Composer, Node.js build pipeline, WebSockets, Redis, MySQL, or Docker.
 
 ## Project Status
 
-The project is currently under development.
-
-The primary goal of the first version is to provide reliable simultaneous monitoring of up to 16 students while they write Python code during programming lessons.
+Under active development. Designed to run on standard PHP shared hosting or local XAMPP without external backend dependencies.
