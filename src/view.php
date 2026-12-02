@@ -5,7 +5,7 @@ function render_page(string $title, string $mode, ?string $studentId = null): ne
     $adminAuth = $mode === 'admin' ? is_admin_authenticated() : false;
     ?>
     <!doctype html>
-    <html lang="uk">
+    <html lang="uk" data-theme="default">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
