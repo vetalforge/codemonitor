@@ -13,6 +13,7 @@ if (PHP_SAPI === 'cli-server') {
 }
 
 require_once __DIR__ . '/src/http.php';
+require_once __DIR__ . '/src/db.php';
 require_once __DIR__ . '/src/storage.php';
 require_once __DIR__ . '/src/auth.php';
 require_once __DIR__ . '/src/view.php';

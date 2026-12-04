@@ -63,3 +63,42 @@ function require_admin(): void {
         json_response(['success' => false, 'error' => 'unauthorized'], 401);
     }
 }
+
+function current_teacher(): ?array {
+    admin_session_start();
+    $teacherId = $_SESSION['teacher_id'] ?? null;
+    $sessionVersion = $_SESSION['teacher_session_version'] ?? null;
+    if (!is_int($teacherId) && !ctype_digit((string) $teacherId)) {
+        return null;
+    }
+    $teacherId = (int) $teacherId;
+    $sessionVersion = (int) $sessionVersion;
+
+    $stmt = db()->prepare('SELECT id, name, is_active, session_version, created_at, last_login_at FROM teachers WHERE id = ? LIMIT 1');
+    $stmt->execute([$teacherId]);
+    $teacher = $stmt->fetch();
+
+    if (!$teacher || (int) $teacher['is_active'] !== 1 || (int) $teacher['session_version'] !== $sessionVersion) {
+        unset($_SESSION['teacher_id'], $_SESSION['teacher_session_version']);
+        return null;
+    }
+
+    return [
+        'id' => (int) $teacher['id'],
+        'name' => $teacher['name'],
+        'is_active' => (int) $teacher['is_active'],
+        'session_version' => (int) $teacher['session_version'],
+    ];
+}
+
+function is_teacher_authenticated(): bool {
+    return current_teacher() !== null;
+}
+
+function require_teacher(): array {
+    $teacher = current_teacher();
+    if ($teacher === null) {
+        json_response(['success' => false, 'error' => 'unauthorized'], 401);
+    }
+    return $teacher;
+}

@@ -11,8 +11,33 @@ export async function postJson(path, payload) {
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload)
     });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    return resp.json();
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+        const err = new Error(`HTTP ${resp.status}`);
+        err.status = resp.status;
+        err.data = data;
+        throw err;
+    }
+    return data;
+}
+
+export function getOrCreateStudentToken() {
+    let token = localStorage.getItem("student_token");
+    if (token && /^[a-zA-Z0-9_-]{8,64}$/.test(token)) {
+        return token;
+    }
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        token = "stu_" + crypto.randomUUID().replace(/-/g, "");
+    } else {
+        token = "stu_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+    localStorage.setItem("student_token", token);
+    return token;
+}
+
+export function resetStudentToken() {
+    localStorage.removeItem("student_token");
+    localStorage.removeItem("student_name");
 }
 
 export function studentNameOrId(student, id) {

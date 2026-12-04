@@ -8,7 +8,11 @@ function handle_page_routes(string $method, string $path): void {
     }
 
     if ($method === 'GET' && $path === '/admin') {
-        render_page('Code Monitor — Admin', 'admin');
+        render_page('Code Monitor — Superadmin', 'admin');
+    }
+
+    if ($method === 'GET' && $path === '/teacher') {
+        render_page('Code Monitor — Викладач', 'teacher');
     }
 
     if ($method === 'GET' && $path === '/student/editor') {

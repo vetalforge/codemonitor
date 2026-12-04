@@ -692,3 +692,321 @@ button {
         border-top: 1px solid var(--border-default);
     }
 }
+
+
+/* Teacher & Superadmin classes, tabs, and student class join UI */
+.student-label-visible {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-topbar-label);
+    white-space: nowrap;
+}
+
+.class-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-control);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.class-pill:hover {
+    background: var(--bg-surface-hover);
+}
+
+.modal-field-label {
+    display: block;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin: 2px 0 6px;
+}
+
+.modal-subtext {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.modal-btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.name-modal button.secondary-btn {
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-control);
+}
+
+.name-modal button.secondary-btn:hover {
+    background: var(--bg-surface-hover);
+}
+
+.toolbar-tabs {
+    display: flex;
+    gap: 6px;
+    margin-left: 8px;
+}
+
+.tab-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-control);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tab-btn.active {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: var(--accent-primary-text);
+}
+
+.class-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-default);
+}
+
+.class-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.class-chip,
+.class-chip-wrap {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-control);
+    border-radius: 6px;
+    background: var(--bg-surface-subtle);
+    font-size: 13px;
+}
+
+.class-chip {
+    padding: 5px 11px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.class-chip.active,
+.class-chip-wrap.active {
+    border-color: var(--accent-primary);
+    background: var(--bg-surface-hover);
+}
+
+.class-chip.active {
+    background: var(--accent-primary);
+    color: var(--accent-primary-text);
+}
+
+.class-chip-inner,
+.class-inline-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+}
+
+.class-chip-main {
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.class-inline-edit input {
+    width: 110px;
+    padding: 2px 6px;
+    border: 1px solid var(--border-control);
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.code-badge {
+    border: 1px dashed var(--border-control);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mini-btn {
+    border: 1px solid var(--border-control);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.mini-btn:hover {
+    background: var(--bg-surface-hover);
+}
+
+.mini-btn.danger {
+    color: var(--accent-danger);
+    border-color: var(--border-danger-soft);
+    background: var(--bg-danger-soft);
+}
+
+.mini-btn.danger:hover {
+    background: var(--bg-danger-soft-hover);
+}
+
+.create-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.create-form input {
+    padding: 5px 10px;
+    border: 1px solid var(--border-control);
+    border-radius: 5px;
+    font-size: 13px;
+    min-width: 210px;
+}
+
+.card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.card-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg-surface-hover);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.card-badge.muted-badge {
+    color: var(--text-muted);
+}
+
+.empty-banner {
+    margin: 14px;
+    padding: 16px 20px;
+    background: var(--bg-surface);
+    border: 1px dashed var(--border-control);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+.teacher-panel {
+    padding: 16px;
+    max-width: 1100px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.teacher-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.teacher-panel-head h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.teacher-table-wrap {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.teacher-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.teacher-table th,
+.teacher-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.teacher-table th {
+    background: var(--bg-surface-subtle);
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.teacher-table tr.row-disabled td {
+    opacity: 0.6;
+}
+
+.token-cell,
+.teacher-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.token-code {
+    background: var(--bg-surface-hover);
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 12px;
+}
+
+.status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-pill.active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-pill.blocked {
+    background: var(--bg-danger-soft);
+    color: var(--accent-danger);
+}

@@ -20,7 +20,7 @@ export function AdminLoginModal({onSuccess}) {
                 onSuccess();
                 return;
             }
-            setError(resp.status === 403 ? 'Невірний пароль або токен' : `Помилка (${resp.status})`);
+            setError(resp.status === 403 ? 'Невірний пароль суперадміна' : `Помилка (${resp.status})`);
         } catch {
             setError('Помилка з’єднання');
         } finally {
@@ -30,14 +30,14 @@ export function AdminLoginModal({onSuccess}) {
 
     return h('div', {className: 'name-modal-backdrop'},
         h('div', {className: 'name-modal'},
-            h('h2', null, 'Доступ до панелі вчителя'),
+            h('h2', null, 'Панель суперадміна'),
             h('input', {
                 type: 'password',
                 value: password,
                 autoFocus: true,
                 onInput: e => setPassword(e.target.value),
                 onKeyDown: e => {if (e.key === 'Enter') submit();},
-                placeholder: 'Пароль або токен'
+                placeholder: 'Пароль суперадміна'
             }),
             error && h('div', {className: 'auth-error'}, error),
             h('button', {type: 'button', disabled: submitting, onClick: submit}, submitting ? '...' : 'Увійти')

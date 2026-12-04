@@ -1,20 +1,94 @@
 import {useEffect, useRef, useState} from "https://esm.sh/react@18.2.0";
-import {api, h, postJson, starterCode} from "../api.js";
+import {api, getOrCreateStudentToken, h, postJson, resetStudentToken, starterCode} from "../api.js";
 import {CodeEditor} from "../components/CodeEditor.js";
 import {usePyodide} from "../hooks/usePyodide.js";
 import {NamePrompt} from "./NamePrompt.js";
+
+function ClassModal({currentClass, studentToken, onClose, onUpdated}) {
+    const [codeInput, setCodeInput] = useState(currentClass?.code || '');
+    const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    async function saveClass(targetCode) {
+        if (submitting) return;
+        setSubmitting(true);
+        setError('');
+        try {
+            const res = await postJson('/api/student/class', {
+                student_token: studentToken,
+                class_code: targetCode
+            });
+            onUpdated(res.class_id ? {
+                id: res.class_id,
+                name: res.class_name,
+                code: res.class_code
+            } : null);
+            onClose();
+        } catch (err) {
+            if (err?.data?.error === 'class_not_found') {
+                setError('Клас із таким кодом не знайдено.');
+            } else {
+                setError('Не вдалося змінити клас.');
+            }
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    return h('div', {className: 'name-modal-backdrop', onClick: onClose},
+        h('div', {className: 'name-modal', onClick: e => e.stopPropagation()},
+            h('h2', null, 'Клас'),
+            currentClass
+                ? h('p', {className: 'modal-subtext'}, `Зараз ви в класі «${currentClass.name}» (${currentClass.code})`)
+                : h('p', {className: 'modal-subtext'}, 'Зараз ви працюєте індивідуально (Без класу)'),
+            h('input', {
+                type: 'text',
+                value: codeInput,
+                autoFocus: true,
+                onInput: e => setCodeInput(e.target.value.toUpperCase()),
+                onKeyDown: e => {if (e.key === 'Enter') saveClass(codeInput.trim());},
+                placeholder: 'Код класу (напр. K7M9P2)',
+                maxLength: 12
+            }),
+            error && h('div', {className: 'auth-error'}, error),
+            h('div', {className: 'modal-btn-row'},
+                h('button', {
+                    type: 'button',
+                    disabled: submitting || !codeInput.trim(),
+                    onClick: () => saveClass(codeInput.trim())
+                }, submitting ? '...' : 'Приєднатися'),
+                currentClass && h('button', {
+                    type: 'button',
+                    className: 'secondary-btn',
+                    disabled: submitting,
+                    onClick: () => saveClass('')
+                }, 'Вийти з класу'),
+                h('button', {
+                    type: 'button',
+                    className: 'secondary-btn',
+                    onClick: onClose
+                }, 'Скасувати')
+            )
+        )
+    );
+}
 
 export function StudentApp({studentId}) {
     const [name, setName] = useState(() => {
         const stored = localStorage.getItem('student_name');
         return stored && stored.trim() !== '' ? stored : null;
     });
+    const [studentToken, setStudentToken] = useState(() => {
+        return studentId ? `slot_${studentId}` : (localStorage.getItem('student_token') || null);
+    });
+    const [classInfo, setClassInfo] = useState(null);
+    const [showClassModal, setShowClassModal] = useState(false);
     const [code, setCode] = useState(starterCode);
     const [state, setState] = useState('ready');
     const saveTimer = useRef(null);
     const codeRef = useRef(code);
     const [showPrompt, setShowPrompt] = useState(!studentId && !name);
-    const identifier = studentId || name;
+    const activeToken = studentId ? `slot_${studentId}` : studentToken;
 
     codeRef.current = code;
 
@@ -31,10 +105,12 @@ export function StudentApp({studentId}) {
     } = usePyodide(codeRef);
 
     function resetLocalSession() {
-        localStorage.removeItem('student_name');
+        resetStudentToken();
         window.clearTimeout(saveTimer.current);
         setCode(starterCode);
         setName(null);
+        setStudentToken(null);
+        setClassInfo(null);
         setShowPrompt(true);
         setState('ready');
     }
@@ -45,31 +121,36 @@ export function StudentApp({studentId}) {
                 .then(r => r.json())
                 .then(d => {
                     if (typeof d.code === 'string' && d.code) setCode(d.code);
+                    if (d.class_id) setClassInfo({id: d.class_id, name: d.class_name, code: d.class_code});
                 })
                 .catch(() => setState('connection error'));
-            postJson('/api/heartbeat', {student_name: identifier, create: true}).catch(() => setState('connection error'));
-            const t = setInterval(() => postJson('/api/heartbeat', {student_name: identifier, create: true}).catch(() => setState('connection error')), 5000);
+            postJson('/api/heartbeat', {student_name: studentId, create: true}).catch(() => setState('connection error'));
+            const t = setInterval(() => postJson('/api/heartbeat', {student_name: studentId, create: true}).catch(() => setState('connection error')), 5000);
             return () => clearInterval(t);
         }
+
         if (!studentId && name) {
+            const token = studentToken || getOrCreateStudentToken();
+            if (!studentToken) setStudentToken(token);
+
             let alive = true;
-            fetch(api(`/api/student?student_name=${encodeURIComponent(name)}`))
+            fetch(api(`/api/student?student_token=${encodeURIComponent(token)}`))
                 .then(r => r.json())
                 .then(d => {
                     if (!alive) return;
                     if (!d.exists) {
-                        // Session was reset by admin while client was away
                         resetLocalSession();
                         return;
                     }
                     if (typeof d.code === 'string' && d.code !== '') {
                         setCode(d.code);
                     }
+                    setClassInfo(d.class_id ? {id: d.class_id, name: d.class_name, code: d.class_code} : null);
                 })
                 .catch(() => setState('connection error'));
 
             const sendHeartbeat = () => {
-                postJson('/api/heartbeat', {student_name: name})
+                postJson('/api/heartbeat', {student_token: token, student_name: name})
                     .then(res => {
                         if (alive && res.reset) {
                             resetLocalSession();
@@ -85,11 +166,11 @@ export function StudentApp({studentId}) {
 
     function scheduleSave(next) {
         setCode(next);
-        if (!identifier) return;
+        if (!activeToken) return;
         setState('editing');
         clearTimeout(saveTimer.current);
         saveTimer.current = setTimeout(() => {
-            postJson('/api/code', {student_name: identifier, code: next})
+            postJson('/api/code', {student_token: activeToken, student_name: studentId || name, code: next})
                 .then(() => setState('saved'))
                 .catch(() => setState('connection error'));
         }, 300);
@@ -99,16 +180,30 @@ export function StudentApp({studentId}) {
 
     return h('main', {className: 'page'},
         showPrompt && h(NamePrompt, {
-            onSuccess: (t) => {
-                setName(t);
+            onSuccess: ({name: newName, token, classInfo: newClass}) => {
+                setStudentToken(token);
+                setName(newName);
+                setClassInfo(newClass);
                 setShowPrompt(false);
             },
             onError: () => setState('connection error')
         }),
+        showClassModal && activeToken && h(ClassModal, {
+            currentClass: classInfo,
+            studentToken: activeToken,
+            onClose: () => setShowClassModal(false),
+            onUpdated: (nextClass) => setClassInfo(nextClass)
+        }),
         h('header', {className: 'topbar'},
             h('div', {className: 'topbar-brand'},
                 h('h1', {className: 'title'}, 'PyPod'),
-                studentLabel && h('span', {className: 'student-label'}, studentLabel)
+                studentLabel && h('span', {className: 'student-label-visible'}, studentLabel),
+                !showPrompt && activeToken && h('button', {
+                    type: 'button',
+                    className: 'class-pill',
+                    title: 'Натисніть, щоб приєднатися або змінити клас',
+                    onClick: () => setShowClassModal(true)
+                }, classInfo ? `Клас: ${classInfo.name}` : 'Без класу · + Клас')
             ),
             h('div', {className: 'topbar-actions'},
                 h('span', {className: 'muted'}, pyStatusLabel),
