@@ -165,7 +165,9 @@ export function TeacherApp() {
         !teacher && h(TeacherLoginModal, {onSuccess: (t) => setTeacher(t)}),
         h('header', {className: 'topbar'},
             h('div', {className: 'topbar-brand'},
-                h('h1', {className: 'title'}, 'PyPod'),
+                h('h1', {className: 'title'},
+                    h('a', {href: api('/'), className: 'title-link'}, 'PyPod')
+                ),
                 teacher && h('span', {className: 'student-label-visible'}, `Викладач: ${teacher.name}`)
             ),
             h('div', {className: 'topbar-actions'},

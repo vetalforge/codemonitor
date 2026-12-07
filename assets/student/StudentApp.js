@@ -196,7 +196,9 @@ export function StudentApp({studentId}) {
         }),
         h('header', {className: 'topbar'},
             h('div', {className: 'topbar-brand'},
-                h('h1', {className: 'title'}, 'PyPod'),
+                h('h1', {className: 'title'},
+                    h('a', {href: api('/'), className: 'title-link'}, 'PyPod')
+                ),
                 studentLabel && h('span', {className: 'student-label-visible'}, studentLabel),
                 !showPrompt && activeToken && h('button', {
                     type: 'button',

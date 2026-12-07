@@ -155,7 +155,9 @@ export function AdminApp() {
         !authenticated && h(AdminLoginModal, {onSuccess: () => setAuthenticated(true)}),
         h('header', {className: 'topbar'},
             h('div', {className: 'topbar-brand'},
-                h('h1', {className: 'title'}, 'PyPod'),
+                h('h1', {className: 'title'},
+                    h('a', {href: api('/'), className: 'title-link'}, 'PyPod')
+                ),
                 h('span', {className: 'student-label-visible'}, 'Суперадмін'),
                 authenticated && h('div', {className: 'toolbar-tabs'},
                     h('button', {

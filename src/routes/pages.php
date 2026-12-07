@@ -3,8 +3,7 @@ declare(strict_types=1);
 
 function handle_page_routes(string $method, string $path): void {
     if ($method === 'GET' && ($path === '/' || $path === '')) {
-        header('Location: ' . asset_url('/student/editor'));
-        exit;
+        render_home_page();
     }
 
     if ($method === 'GET' && $path === '/admin') {

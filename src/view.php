@@ -1,6 +1,37 @@
 <?php
 declare(strict_types=1);
 
+function render_home_page(): never {
+    ?>
+    <!doctype html>
+    <html lang="uk" data-theme="default">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>PyPod — Python programming online dashboard</title>
+        <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('/assets/css/base.css'), ENT_QUOTES, 'UTF-8') ?>">
+    </head>
+    <body>
+        <main class="home-page">
+            <section class="home-card" aria-labelledby="home-title">
+                <div class="home-accent" aria-hidden="true"></div>
+                <div class="home-body">
+                    <h1 id="home-title" class="home-logo">PyPod</h1>
+                    <p class="home-subtitle">Python programming online dashboard</p>
+                    <p class="home-desc">Пишіть і запускайте Python-код у браузері з моніторингом роботи класу в реальному часі.</p>
+                    <div class="home-actions">
+                        <a class="home-btn home-btn-primary" href="<?= htmlspecialchars(asset_url('/student/editor'), ENT_QUOTES, 'UTF-8') ?>">Перейти в редактор</a>
+                        <a class="home-btn home-btn-secondary" href="<?= htmlspecialchars(asset_url('/teacher'), ENT_QUOTES, 'UTF-8') ?>">Вхід для викладача</a>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </body>
+    </html>
+    <?php
+    exit;
+}
+
 function render_page(string $title, string $mode, ?string $studentId = null): never {
     $adminAuth = $mode === 'admin' ? is_admin_authenticated() : false;
     $teacher = $mode === 'teacher' ? current_teacher() : null;
