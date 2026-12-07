@@ -261,12 +261,12 @@ export function AdminApp() {
                         h('tbody', null,
                             teachers.map(t =>
                                 h('tr', {key: t.id, className: t.is_active ? '' : 'row-disabled'},
-                                    h('td', null, h('strong', null, t.name)),
-                                    h('td', null,
+                                    h('td', {'data-label': 'Ім’я'}, h('strong', null, t.name)),
+                                    h('td', {'data-label': 'Статус'},
                                         h('span', {className: `status-pill ${t.is_active ? 'active' : 'blocked'}`},
                                             t.is_active ? 'Активний' : 'Заблокований')
                                     ),
-                                    h('td', null,
+                                    h('td', {'data-label': 'Токен входу'},
                                         h('div', {className: 'token-cell'},
                                             h('code', {className: 'token-code'}, t.token),
                                             h('button', {
@@ -276,8 +276,8 @@ export function AdminApp() {
                                             }, copiedToken === t.token ? 'Скопійовано!' : 'Копіювати')
                                         )
                                     ),
-                                    h('td', null, `${t.class_count} / ${t.student_count}`),
-                                    h('td', null,
+                                    h('td', {'data-label': 'Класів / Учнів'}, `${t.class_count} / ${t.student_count}`),
+                                    h('td', {'data-label': 'Дії'},
                                         h('div', {className: 'teacher-actions'},
                                             h('button', {
                                                 type: 'button',

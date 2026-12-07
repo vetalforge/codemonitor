@@ -252,7 +252,8 @@ button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 10px 16px;
     padding: 10px 16px;
     background: var(--bg-topbar); /*#8eff71; #74ff8b;*/
     border-bottom: 1px solid var(--border-topbar);
@@ -261,7 +262,8 @@ button {
 .topbar-brand {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
     min-width: 0;
 }
 
@@ -696,10 +698,14 @@ button {
 
 /* Teacher & Superadmin classes, tabs, and student class join UI */
 .student-label-visible {
+    padding-left: 10px;
     font-size: 14px;
     font-weight: 600;
     color: var(--color-topbar-label);
     white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .class-pill {
@@ -765,6 +771,7 @@ button {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .tab-btn.active {
@@ -1009,4 +1016,127 @@ button {
 .status-pill.blocked {
     background: var(--bg-danger-soft);
     color: var(--accent-danger);
+}
+
+@media (max-width: 640px) {
+    .topbar {
+        padding: 8px 12px;
+        gap: 8px 12px;
+    }
+
+    .topbar-brand {
+        width: 100%;
+        align-items: center;
+        gap: 6px 8px;
+    }
+
+    .title {
+        font-size: 22px;
+    }
+
+    .student-label-visible {
+        font-size: 13px;
+        max-width: 180px;
+    }
+
+    .toolbar-tabs {
+        width: 100%;
+        margin-left: 0;
+        flex-wrap: wrap;
+    }
+
+    .topbar-actions {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 6px 8px;
+    }
+
+    .topbar-actions > button:last-child {
+        margin-left: auto;
+    }
+}
+
+@media (max-width: 720px) {
+    .teacher-panel {
+        padding: 12px;
+    }
+
+    .create-form {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .create-form input {
+        flex: 1 1 180px;
+        min-width: 0;
+    }
+
+    .teacher-table-wrap {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        overflow: visible;
+    }
+
+    .teacher-table,
+    .teacher-table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .teacher-table thead {
+        display: none;
+    }
+
+    .teacher-table tr {
+        display: block;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin-bottom: 10px;
+    }
+
+    .teacher-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: right;
+    }
+
+    .teacher-table td:last-child {
+        border-bottom: none;
+        padding-bottom: 2px;
+    }
+
+    .teacher-table td::before {
+        content: attr(data-label);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-align: left;
+        flex-shrink: 0;
+    }
+
+    .token-cell,
+    .teacher-actions {
+        justify-content: flex-end;
+    }
+
+    .token-code {
+        word-break: break-all;
+    }
+
+    .teacher-table td[data-label="Дії"] {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    .teacher-table td[data-label="Дії"] .teacher-actions {
+        justify-content: flex-start;
+    }
 }
