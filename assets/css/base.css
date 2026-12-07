@@ -1,0 +1,470 @@
+:root,
+:root[data-theme="default"] {
+    /* Page & surfaces */
+    --bg-page: #f4f6f8;
+    --bg-surface: #ffffff;
+    --bg-surface-subtle: #fbfcfd;
+    --bg-surface-hover: #edf2f7;
+    --bg-backdrop: rgba(18, 27, 38, 0.58);
+    --bg-backdrop-soft: rgba(0, 0, 0, 0.4);
+    --shadow-modal: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+    /* Topbar & brand */
+    --bg-topbar: #fffa80;
+    --border-topbar: #d8dee6;
+    --color-brand: #ff8400;
+    --brand-stroke: 1px #ff7c00;
+    --color-topbar-label: #17202a;
+    --color-topbar-muted: #3b4048;
+
+    /* Text */
+    --text-primary: #17202a;
+    --text-secondary: #263241;
+    --text-muted: #6a7685;
+
+    /* Borders */
+    --border-default: #d8dee6;
+    --border-subtle: #e3e8ef;
+    --border-control: #cbd4df;
+
+    /* Status & actions */
+    --status-offline: #a9b4c2;
+    --accent-primary: #168a4a;
+    --accent-primary-hover: #136c3b;
+    --accent-primary-text: #ffffff;
+    --accent-danger: #b42318;
+    --accent-danger-hover: #912018;
+    --accent-danger-text: #ffffff;
+    --bg-danger-soft: #fff5f5;
+    --bg-danger-soft-hover: #fee4e2;
+    --border-danger-soft: #f5c2c7;
+
+    /* Console */
+    --bg-console: #141a21;
+    --bg-console-head: #1c242d;
+    --bg-console-stdin: #182028;
+    --bg-console-input: #0f141a;
+    --border-console: #2b3643;
+    --border-console-input: #303d4b;
+    --text-console: #e6edf3;
+    --text-console-title: #cfd8e3;
+    --text-console-summary: #9fb0c2;
+    --text-console-system: #8b98a6;
+    --text-console-placeholder: #7d8b99;
+    --text-console-error: #ff7b72;
+}
+
+:root[data-theme="indigo-pop"] {
+    /* Page & surfaces */
+    --bg-page: #f4f5fb;
+    --bg-surface: #ffffff;
+    --bg-surface-subtle: #f9f9fd;
+    --bg-surface-hover: #ebeef8;
+    --bg-backdrop: rgba(26, 29, 46, 0.58);
+    --bg-backdrop-soft: rgba(26, 29, 46, 0.4);
+    --shadow-modal: 0 4px 14px rgba(26, 29, 46, 0.18);
+
+    /* Topbar & brand */
+    --bg-topbar: linear-gradient(90deg, #5b21b6 0%, #7c3aed 100%);
+    --border-topbar: #4c1d95;
+    --color-brand: #f5d0fe;
+    --brand-stroke: 0;
+    --color-topbar-label: #ffffff;
+    --color-topbar-muted: #e9d5ff;
+
+    /* Text */
+    --text-primary: #1e1b2e;
+    --text-secondary: #2e294e;
+    --text-muted: #6b6a82;
+
+    /* Borders */
+    --border-default: #dbe0f0;
+    --border-subtle: #e8ebf7;
+    --border-control: #cbd2e6;
+
+    /* Status & actions */
+    --status-offline: #a7aec7;
+    --accent-primary: #059669;
+    --accent-primary-hover: #047857;
+    --accent-primary-text: #ffffff;
+    --accent-danger: #e11d48;
+    --accent-danger-hover: #be123c;
+    --accent-danger-text: #ffffff;
+    --bg-danger-soft: #fff1f2;
+    --bg-danger-soft-hover: #ffe4e6;
+    --border-danger-soft: #fecdd3;
+
+    /* Console */
+    --bg-console: #1a1d2e;
+    --bg-console-head: #22263d;
+    --bg-console-stdin: #1e2236;
+    --bg-console-input: #131624;
+    --border-console: #313654;
+    --border-console-input: #393f61;
+    --text-console: #edf0fa;
+    --text-console-title: #d4daf0;
+    --text-console-summary: #a7b1d6;
+    --text-console-system: #8f99bf;
+    --text-console-placeholder: #7983ab;
+    --text-console-error: #fb7185;
+}
+
+:root[data-theme="indigo-lime"] {
+    /* Page & surfaces */
+    --bg-page: #f3f4fc;
+    --bg-surface: #ffffff;
+    --bg-surface-subtle: #f8f9fe;
+    --bg-surface-hover: #e8ebfa;
+    --bg-backdrop: rgba(30, 27, 75, 0.56);
+    --bg-backdrop-soft: rgba(30, 27, 75, 0.4);
+    --shadow-modal: 0 4px 14px rgba(30, 27, 75, 0.18);
+
+    /* Topbar & brand */
+    --bg-topbar: linear-gradient(90deg, #3730a3 0%, #4f46e5 100%);
+    --border-topbar: #312e81;
+    --color-brand: #fde047;
+    --brand-stroke: 0;
+    --color-topbar-label: #ffffff;
+    --color-topbar-muted: #c7d2fe;
+
+    /* Text */
+    --text-primary: #1e1b4b;
+    --text-secondary: #312e81;
+    --text-muted: #63668a;
+
+    /* Borders */
+    --border-default: #d8dcf2;
+    --border-subtle: #e7eaf8;
+    --border-control: #c7cde8;
+
+    /* Status & actions */
+    --status-offline: #a5acc9;
+    --accent-primary: #a3e635;
+    --accent-primary-hover: #bef264;
+    --accent-primary-text: #1e1b4b;
+    --accent-danger: #e11d48;
+    --accent-danger-hover: #be123c;
+    --accent-danger-text: #ffffff;
+    --bg-danger-soft: #fff1f2;
+    --bg-danger-soft-hover: #ffe4e6;
+    --border-danger-soft: #fecdd3;
+
+    /* Console */
+    --bg-console: #191b33;
+    --bg-console-head: #222545;
+    --bg-console-stdin: #1d203b;
+    --bg-console-input: #121428;
+    --border-console: #323661;
+    --border-console-input: #3c4173;
+    --text-console: #eef1fc;
+    --text-console-title: #d6dcf5;
+    --text-console-summary: #a9b2d9;
+    --text-console-system: #8f98c4;
+    --text-console-placeholder: #7a83b0;
+    --text-console-error: #fb7185;
+}
+
+:root[data-theme="pastel-rainbow"] {
+    /* Page & surfaces */
+    --bg-page: #f7f6fc;
+    --bg-surface: #fffffc;
+    --bg-surface-subtle: #fbfaff;
+    --bg-surface-hover: #efeaff;
+    --bg-backdrop: rgba(35, 29, 56, 0.52);
+    --bg-backdrop-soft: rgba(35, 29, 56, 0.36);
+    --shadow-modal: 0 4px 14px rgba(68, 58, 102, 0.14);
+
+    /* Topbar & brand */
+    --bg-topbar: linear-gradient(90deg, #ffadad 0%, #ffd6a5 16%, #fdffb6 33%, #caffbf 50%, #9bf6ff 66%, #a0c4ff 83%, #bdb2ff 92%, #ffc6ff 100%);
+    --border-topbar: #bdb2ff;
+    --color-brand: #231d38;
+    --brand-stroke: 0;
+    --color-topbar-label: #231d38;
+    --color-topbar-muted: #4a4168;
+
+    /* Text */
+    --text-primary: #231d38;
+    --text-secondary: #3b3358;
+    --text-muted: #6d658a;
+
+    /* Borders */
+    --border-default: #dfd9f2;
+    --border-subtle: #ece8f8;
+    --border-control: #cbc2e8;
+
+    /* Status & actions */
+    --status-offline: #b8b2cc;
+    --accent-primary: #caffbf;
+    --accent-primary-hover: #b4f5a7;
+    --accent-primary-text: #231d38;
+    --accent-danger: #c94a5a;
+    --accent-danger-hover: #ad3847;
+    --accent-danger-text: #fffffc;
+    --bg-danger-soft: #fff0f0;
+    --bg-danger-soft-hover: #ffe0e0;
+    --border-danger-soft: #ffadad;
+
+    /* Console */
+    --bg-console: #1c192b;
+    --bg-console-head: #252138;
+    --bg-console-stdin: #211d33;
+    --bg-console-input: #151221;
+    --border-console: #383254;
+    --border-console-input: #433c63;
+    --text-console: #fffffc;
+    --text-console-title: #e4defa;
+    --text-console-summary: #a0c4ff;
+    --text-console-system: #bdb2ff;
+    --text-console-placeholder: #8e86ad;
+    --text-console-error: #ffadad;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+}
+
+body {
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button {
+    font: inherit;
+}
+
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Topbar */
+.topbar {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding: 10px 16px;
+    background: var(--bg-topbar);
+    border-bottom: 1px solid var(--border-topbar);
+}
+
+.topbar-brand {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    min-width: 0;
+}
+
+.title {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 800;
+    color: var(--color-brand);
+    -webkit-text-stroke: var(--brand-stroke);
+    font-style: italic;
+    letter-spacing: 0px;
+}
+
+.student-label {
+    display: none;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-topbar-label);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.student-label-visible {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-topbar-label);
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.muted {
+    color: var(--color-topbar-muted);
+    font-size: 13px;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.run-btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    background: var(--accent-primary);
+    color: var(--accent-primary-text);
+}
+
+.run-btn:hover {
+    background: var(--accent-primary-hover);
+}
+
+/* Shared CodeMirror wrapper */
+.editor-wrap {
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-surface);
+}
+
+.editor-wrap .cm-editor {
+    height: 100%;
+    min-height: 100%;
+    font-size: 14px;
+    background: var(--bg-surface);
+}
+
+.editor-wrap.compact .cm-editor {
+    font-size: 12px;
+}
+
+.editor-wrap .cm-scroller {
+    font-family: "Cascadia Code", Consolas, "Liberation Mono", monospace;
+}
+
+/* Prompt / auth / join-class modals */
+.name-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-backdrop-soft);
+    z-index: 30;
+}
+
+.name-modal {
+    background: var(--bg-surface);
+    padding: 20px 24px;
+    border-radius: 8px;
+    box-shadow: var(--shadow-modal);
+    max-width: 300px;
+    width: 100%;
+    text-align: center;
+}
+
+.name-modal h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.name-modal input {
+    width: 100%;
+    padding: 6px 8px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border-control);
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.name-modal button {
+    padding: 6px 12px;
+    background: var(--accent-primary);
+    color: var(--accent-primary-text);
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.name-modal button:hover {
+    background: var(--accent-primary-hover);
+}
+
+.name-modal button.secondary-btn {
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-control);
+}
+
+.name-modal button.secondary-btn:hover {
+    background: var(--bg-surface-hover);
+}
+
+.auth-error {
+    margin: -4px 0 10px;
+    color: var(--accent-danger);
+    font-size: 13px;
+}
+
+.modal-field-label {
+    display: block;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin: 2px 0 6px;
+}
+
+.modal-subtext {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.modal-btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+    .topbar {
+        padding: 8px 12px;
+        gap: 8px 12px;
+    }
+
+    .topbar-brand {
+        width: 100%;
+        align-items: center;
+        gap: 6px 8px;
+    }
+
+    .title {
+        font-size: 22px;
+    }
+
+    .student-label-visible {
+        font-size: 13px;
+        max-width: 180px;
+    }
+
+    .topbar-actions {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 6px 8px;
+    }
+
+    .topbar-actions > button:last-child {
+        margin-left: auto;
+    }
+}

@@ -1,0 +1,176 @@
+.student-shell {
+    flex: 1;
+    display: flex;
+    min-height: 160px;
+}
+
+.student-editor {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: calc(100vh - 52px);
+}
+
+.student-editor .editor-wrap {
+    min-height: calc(100vh - 52px);
+    border-top: 1px solid var(--border-default);
+}
+
+.student-editor .cm-content {
+    min-height: calc(100vh - 60px);
+}
+
+.class-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-control);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.class-pill:hover {
+    background: var(--bg-surface-hover);
+}
+
+.stop-btn,
+.clear-btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.stop-btn {
+    background: var(--accent-danger);
+    color: var(--accent-danger-text);
+}
+
+.stop-btn:hover {
+    background: var(--accent-danger-hover);
+}
+
+.clear-btn {
+    height: 26px;
+    padding: 0 10px;
+    background: var(--bg-surface);
+    border-color: var(--border-control);
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.clear-btn:hover {
+    background: var(--bg-surface-hover);
+}
+
+.student-console {
+    width: 38%;
+    min-width: 300px;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-console);
+    color: var(--text-console);
+    border-left: 1px solid var(--border-default);
+}
+
+.console-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-console-head);
+    border-bottom: 1px solid var(--border-console);
+}
+
+.console-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-console-title);
+}
+
+.console-body {
+    flex: 1;
+    min-height: 160px;
+    margin: 0;
+    padding: 12px;
+    overflow: auto;
+    font-family: "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.console-placeholder {
+    color: var(--text-console-placeholder);
+}
+
+.console-stdout {
+    color: var(--text-console);
+}
+
+.console-stderr {
+    color: var(--text-console-error);
+}
+
+.console-system {
+    color: var(--text-console-system);
+    font-style: italic;
+}
+
+.console-stdin {
+    border-top: 1px solid var(--border-console);
+    background: var(--bg-console-stdin);
+    padding: 8px 12px;
+}
+
+.console-stdin summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-console-summary);
+    user-select: none;
+}
+
+.console-stdin textarea {
+    width: 100%;
+    margin-top: 8px;
+    padding: 6px 8px;
+    background: var(--bg-console-input);
+    color: var(--text-console);
+    border: 1px solid var(--border-console-input);
+    border-radius: 4px;
+    font-family: "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    resize: vertical;
+}
+
+@media (max-width: 900px) {
+    .student-shell {
+        flex-direction: column;
+    }
+
+    .student-editor,
+    .student-editor .editor-wrap,
+    .student-editor .cm-content {
+        min-height: 320px;
+    }
+
+    .student-console {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        min-height: 220px;
+        border-left: none;
+        border-top: 1px solid var(--border-default);
+    }
+}
