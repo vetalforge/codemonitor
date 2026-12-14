@@ -97,12 +97,25 @@ export function StudentApp({studentId}) {
         clearOutput,
         stdinText,
         setStdinText,
+        isInteractiveStdin,
+        pendingPrompt,
+        submitStdin,
         consoleBodyRef,
         runCode,
         stopCode,
         isBusy,
         pyStatusLabel
     } = usePyodide(codeRef);
+
+    const [stdinLine, setStdinLine] = useState('');
+    const stdinInputRef = useRef(null);
+
+    useEffect(() => {
+        if (pendingPrompt !== null) {
+            setStdinLine('');
+            stdinInputRef.current?.focus();
+        }
+    }, [pendingPrompt]);
 
     function resetLocalSession() {
         resetStudentToken();
@@ -261,14 +274,37 @@ export function StudentApp({studentId}) {
                         onClick: clearOutput
                     }, 'Очистити')
                 ),
-                h('pre', {className: 'console-body', ref: consoleBodyRef},
-                    output.length === 0
+                h('div', {className: 'console-body', ref: consoleBodyRef},
+                    output.length === 0 && pendingPrompt === null
                         ? h('span', {className: 'console-placeholder'}, 'Натисніть «▶ Запустити» або Ctrl+Enter, щоб виконати код.')
                         : output.map((item, idx) =>
                             h('span', {key: idx, className: `console-line console-${item.kind}`}, item.text)
-                        )
+                        ),
+                    pendingPrompt !== null && h('form', {
+                        className: 'console-interactive-row',
+                        onSubmit: (e) => {
+                            e.preventDefault();
+                            submitStdin(stdinLine);
+                        }
+                    },
+                        pendingPrompt && h('span', {className: 'console-line console-stdout'}, pendingPrompt),
+                        h('input', {
+                            ref: stdinInputRef,
+                            type: 'text',
+                            enterKeyHint: 'send',
+                            className: 'console-interactive-input',
+                            value: stdinLine,
+                            onInput: e => setStdinLine(e.target.value),
+                            placeholder: 'Введіть значення…',
+                            'aria-label': 'Ввід для input()'
+                        }),
+                        h('button', {
+                            type: 'submit',
+                            className: 'console-interactive-submit'
+                        }, '↵')
+                    )
                 ),
-                h('details', {className: 'console-stdin'},
+                !isInteractiveStdin && h('details', {className: 'console-stdin'},
                     h('summary', null, 'Вхідні дані (stdin для input())'),
                     h('textarea', {
                         value: stdinText,

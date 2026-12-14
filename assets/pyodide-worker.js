@@ -39,6 +39,7 @@ self.onmessage = async (event) => {
 
     const code = typeof msg.code === "string" ? msg.code : "";
     const stdinText = typeof msg.stdin === "string" ? msg.stdin : "";
+    const sab = msg.sab instanceof SharedArrayBuffer ? msg.sab : null;
 
     try {
         const py = await ensurePyodide();
@@ -54,21 +55,45 @@ self.onmessage = async (event) => {
         // Fresh globals dict per run so previous variables don't leak between executions.
         const globals = py.globals.get("dict")();
         const builtins = py.pyimport("builtins");
-        const stdinLines = stdinText === "" ? [] : stdinText.replace(/\r\n/g, "\n").split("\n");
-        let stdinIndex = 0;
 
-        builtins.__cm_stdin_next__ = (promptText) => {
-            const prompt = promptText ? String(promptText) : "";
-            if (stdinIndex >= stdinLines.length) {
-                if (prompt) {
-                    self.postMessage({type: "stdout", text: `${prompt}\n`});
+        if (sab) {
+            const ctrl = new Int32Array(sab, 0, 2);
+            const payload = new Uint8Array(sab, 8);
+            const decoder = new TextDecoder();
+
+            builtins.__cm_stdin_next__ = (promptText) => {
+                const prompt = promptText ? String(promptText) : "";
+                Atomics.store(ctrl, 0, 0);
+                Atomics.store(ctrl, 1, 0);
+                self.postMessage({type: "stdin_request", prompt});
+                Atomics.wait(ctrl, 0, 0);
+
+                if (Atomics.load(ctrl, 0) === 2) {
+                    throw new Error("EOFError: Введення скасовано.");
                 }
-                throw new Error("EOFError: Вхідні дані (stdin) закінчилися. Додайте рядки у полі «Вхідні дані».");
-            }
-            const line = stdinLines[stdinIndex++];
-            self.postMessage({type: "stdout", text: `${prompt}${line}\n`});
-            return line;
-        };
+
+                const len = Math.max(0, Math.min(Atomics.load(ctrl, 1), payload.byteLength));
+                // Copy out of SharedArrayBuffer before TextDecoder.decode (required by browsers).
+                const bytes = payload.slice(0, len);
+                return decoder.decode(bytes);
+            };
+        } else {
+            const stdinLines = stdinText === "" ? [] : stdinText.replace(/\r\n/g, "\n").split("\n");
+            let stdinIndex = 0;
+
+            builtins.__cm_stdin_next__ = (promptText) => {
+                const prompt = promptText ? String(promptText) : "";
+                if (stdinIndex >= stdinLines.length) {
+                    if (prompt) {
+                        self.postMessage({type: "stdout", text: `${prompt}\n`});
+                    }
+                    throw new Error("EOFError: Вхідні дані (stdin) закінчилися. Додайте рядки у полі «Вхідні дані».");
+                }
+                const line = stdinLines[stdinIndex++];
+                self.postMessage({type: "stdout", text: `${prompt}${line}\n`});
+                return line;
+            };
+        }
 
         try {
             await py.runPythonAsync(

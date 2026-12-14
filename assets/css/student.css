@@ -146,6 +146,49 @@
     font-style: italic;
 }
 
+.console-interactive-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.console-interactive-input {
+    flex: 1;
+    min-width: 140px;
+    padding: 3px 8px;
+    background: var(--bg-console-input);
+    color: var(--text-console);
+    border: 1px solid var(--border-console-input);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.4;
+    outline: none;
+}
+
+.console-interactive-input:focus {
+    border-color: var(--accent, #4f8ff7);
+}
+
+.console-interactive-submit {
+    padding: 3px 10px;
+    background: var(--accent, #4f8ff7);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.console-interactive-submit:active {
+    opacity: 0.85;
+}
+
 .console-stdin {
     border-top: 1px solid var(--border-console);
     background: var(--bg-console-stdin);

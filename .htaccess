@@ -2,6 +2,11 @@
     Require all denied
 </FilesMatch>
 
+<IfModule mod_headers.c>
+    Header set Cross-Origin-Opener-Policy "same-origin"
+    Header set Cross-Origin-Embedder-Policy "credentialless"
+</IfModule>
+
 RewriteEngine On
 RewriteRule ^src/ - [F,L]
 RewriteCond %{REQUEST_FILENAME} !-f

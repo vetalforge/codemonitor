@@ -9,6 +9,7 @@ The system supports multiple teachers with isolated classes, a superadmin overvi
 ### Student Interface (`/student/editor`)
 - Python 3+ code editor powered by CodeMirror 6 with syntax highlighting and line numbers.
 - Client-side Python execution in an isolated Web Worker powered by Pyodide (`assets/pyodide-worker.js`).
+- Hybrid `input()` support: synchronous interactive console input via `SharedArrayBuffer` + `Atomics.wait()` when Cross-Origin Isolation (`COOP`/`COEP`) is active (`HTTPS` or `localhost`), with automatic fallback to a pre-filled `stdin` textarea on non-isolated `HTTP` origins or when `?stdin=batch` is set in the URL.
 - Optional class joining via a 6-character class code at login or anytime inside the editor (students without a class remain visible to the superadmin under **Без класу**).
 - Unique per-browser `student_token` so students with identical names do not overwrite each other.
 - Automatic code synchronization with the server (debounced) and heartbeat online/offline tracking.

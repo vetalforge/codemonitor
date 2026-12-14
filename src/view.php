@@ -33,6 +33,8 @@ function render_home_page(): never {
 }
 
 function render_page(string $title, string $mode, ?string $studentId = null): never {
+    header('Cross-Origin-Opener-Policy: same-origin');
+    header('Cross-Origin-Embedder-Policy: credentialless');
     $adminAuth = $mode === 'admin' ? is_admin_authenticated() : false;
     $teacher = $mode === 'teacher' ? current_teacher() : null;
     $styles = ['/assets/css/base.css'];
