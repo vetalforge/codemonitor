@@ -178,6 +178,22 @@ export function StudentApp({studentId}) {
 
     const studentLabel = studentId ? `Student ${studentId}` : name;
 
+    function exportCode() {
+        const rawName = (studentLabel || 'main').trim()
+            .replace(/[^\p{L}\p{N}_-]+/gu, '_')
+            .replace(/^_+|_+$/g, '');
+        const filename = `${rawName || 'main'}.py`;
+        const blob = new Blob([code], {type: 'text/x-python;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+
     return h('main', {className: 'page'},
         showPrompt && h(NamePrompt, {
             onSuccess: ({name: newName, token, classInfo: newClass}) => {
@@ -210,18 +226,26 @@ export function StudentApp({studentId}) {
             h('div', {className: 'topbar-actions'},
                 h('span', {className: 'muted'}, pyStatusLabel),
                 h('span', {className: 'muted'}, `· ${state}`),
-                isBusy
-                    ? h('button', {
-                        className: 'stop-btn',
+                h('div', {className: 'topbar-btn-group'},
+                    h('button', {
+                        className: 'export-btn',
                         type: 'button',
-                        onClick: stopCode
-                    }, '■ Стоп')
-                    : h('button', {
-                        className: 'run-btn',
-                        type: 'button',
-                        title: 'Запустити (Ctrl+Enter)',
-                        onClick: runCode
-                    }, '▶ Запустити')
+                        title: 'Завантажити код у файл .py',
+                        onClick: exportCode
+                    }, '⬇ Зберегти'),
+                    isBusy
+                        ? h('button', {
+                            className: 'stop-btn',
+                            type: 'button',
+                            onClick: stopCode
+                        }, '■ Стоп')
+                        : h('button', {
+                            className: 'run-btn',
+                            type: 'button',
+                            title: 'Запустити (Ctrl+Enter)',
+                            onClick: runCode
+                        }, '▶ Запустити')
+                )
             )
         ),
         h('section', {className: 'student-shell'},

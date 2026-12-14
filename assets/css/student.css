@@ -38,7 +38,8 @@
 }
 
 .stop-btn,
-.clear-btn {
+.clear-btn,
+.export-btn {
     height: 30px;
     padding: 0 12px;
     border-radius: 5px;
@@ -47,6 +48,23 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
+}
+
+.topbar-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.export-btn {
+    background: var(--bg-surface);
+    border-color: var(--border-control);
+    color: var(--text-primary);
+}
+
+.export-btn:hover {
+    background: var(--bg-surface-hover);
 }
 
 .stop-btn {
@@ -172,5 +190,11 @@
         min-height: 220px;
         border-left: none;
         border-top: 1px solid var(--border-default);
+    }
+}
+
+@media (max-width: 640px) {
+    .topbar-btn-group {
+        margin-left: auto;
     }
 }
