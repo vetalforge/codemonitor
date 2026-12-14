@@ -58,12 +58,47 @@ function init_db_schema(PDO $pdo): void {
             code TEXT NOT NULL DEFAULT '',
             last_seen INTEGER NOT NULL DEFAULT 0,
             created_at INTEGER NOT NULL,
+            paste_small_count INTEGER NOT NULL DEFAULT 0,
+            paste_large_count INTEGER NOT NULL DEFAULT 0,
+            blur_count INTEGER NOT NULL DEFAULT 0,
             FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS student_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_token TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            char_count INTEGER NOT NULL DEFAULT 0,
+            snippet TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (student_token) REFERENCES students(token) ON DELETE CASCADE
         );
 
         CREATE INDEX IF NOT EXISTS idx_classes_teacher ON classes(teacher_id);
         CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_id);
+        CREATE INDEX IF NOT EXISTS idx_student_events_token ON student_events(student_token, created_at DESC);
     SQL);
+
+    ensure_student_telemetry_columns($pdo);
+}
+
+function ensure_student_telemetry_columns(PDO $pdo): void {
+    $cols = [];
+    foreach ($pdo->query('PRAGMA table_info(students)')->fetchAll() as $col) {
+        $cols[$col['name']] = true;
+    }
+
+    $needed = [
+        'paste_small_count' => 'INTEGER NOT NULL DEFAULT 0',
+        'paste_large_count' => 'INTEGER NOT NULL DEFAULT 0',
+        'blur_count' => 'INTEGER NOT NULL DEFAULT 0',
+    ];
+
+    foreach ($needed as $name => $def) {
+        if (!isset($cols[$name])) {
+            $pdo->exec("ALTER TABLE students ADD COLUMN {$name} {$def}");
+        }
+    }
 }
 
 function generate_class_code(): string {

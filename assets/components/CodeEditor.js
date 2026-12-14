@@ -8,6 +8,14 @@ import {bracketMatching, defaultHighlightStyle, indentOnInput, indentUnit, synta
 import {python} from "https://esm.sh/@codemirror/lang-python";
 import {h} from "../api.js";
 
+function normalizeSnippet(text) {
+    return String(text || "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .join("\n")
+        .trim();
+}
+
 function editorExtensions({readOnly, onChange, onRun}) {
     const emitChange = (view) => {
         if (onChange) onChange(view.state.doc.toString());
@@ -37,24 +45,29 @@ function editorExtensions({readOnly, onChange, onRun}) {
             paste: (_, view) => {window.setTimeout(() => emitChange(view), 0); return false;},
             drop:  (_, view) => {window.setTimeout(() => emitChange(view), 0); return false;},
         }),
-        EditorView.updateListener.of((u) => {if (u.docChanged && onChange) emitChange(u.view);})
+        EditorView.updateListener.of((u) => {
+            if (u.docChanged && onChange) emitChange(u.view);
+        })
     ];
 }
 
-export function CodeEditor({value, onChange, onRun, readOnly = false, compact = false}) {
+export function CodeEditor({value, onChange, onRun, onExternalPaste, readOnly = false, compact = false}) {
     const hostRef = useRef(null);
     const viewRef = useRef(null);
     const onChangeRef = useRef(onChange);
     const onRunRef = useRef(onRun);
+    const onExternalPasteRef = useRef(onExternalPaste);
     const lastEmittedRef = useRef(value || "");
 
     useEffect(() => {onChangeRef.current = onChange;}, [onChange]);
     useEffect(() => {onRunRef.current = onRun;}, [onRun]);
+    useEffect(() => {onExternalPasteRef.current = onExternalPaste;}, [onExternalPaste]);
 
     useEffect(() => {
-        if (!hostRef.current) return undefined;
+        const hostEl = hostRef.current;
+        if (!hostEl) return undefined;
         const view = new EditorView({
-            parent: hostRef.current,
+            parent: hostEl,
             state: EditorState.create({
                 doc: value || "",
                 extensions: editorExtensions({
@@ -66,6 +79,52 @@ export function CodeEditor({value, onChange, onRun, readOnly = false, compact = 
         });
         viewRef.current = view;
         lastEmittedRef.current = value || "";
+
+        const internalCopies = [];
+        const rememberCopy = () => {
+            let selected = view.state.selection.ranges
+                .filter((r) => !r.empty)
+                .map((r) => view.state.sliceDoc(r.from, r.to))
+                .join("\n");
+            if (!selected) {
+                selected = window.getSelection?.()?.toString() || "";
+            }
+            const norm = normalizeSnippet(selected);
+            if (!norm) return;
+            const idx = internalCopies.indexOf(norm);
+            if (idx !== -1) internalCopies.splice(idx, 1);
+            internalCopies.push(norm);
+            if (internalCopies.length > 10) internalCopies.shift();
+        };
+        const checkExternalInsert = (rawText, source) => {
+            if (readOnly || !onExternalPasteRef.current || !rawText) return;
+            const norm = normalizeSnippet(rawText);
+            if (!norm) return;
+            if (!internalCopies.includes(norm)) {
+                onExternalPasteRef.current({
+                    chars: rawText.length,
+                    text: rawText,
+                    source
+                });
+            }
+        };
+        const onCopy = () => rememberCopy();
+        const onPaste = (event) => {
+            const text = event.clipboardData?.getData("text/plain") || "";
+            checkExternalInsert(text, "paste");
+        };
+        const onDrop = (event) => {
+            const text = event.dataTransfer?.getData("text/plain") || "";
+            checkExternalInsert(text, "drop");
+        };
+
+        if (!readOnly) {
+            hostEl.addEventListener("copy", onCopy, true);
+            hostEl.addEventListener("cut", onCopy, true);
+            hostEl.addEventListener("paste", onPaste, true);
+            hostEl.addEventListener("drop", onDrop, true);
+        }
+
         const timer = readOnly ? null : window.setInterval(() => {
             if (!onChangeRef.current || !viewRef.current) return;
             const next = viewRef.current.state.doc.toString();
@@ -74,7 +133,17 @@ export function CodeEditor({value, onChange, onRun, readOnly = false, compact = 
                 onChangeRef.current(next);
             }
         }, 500);
-        return () => {if (timer) window.clearInterval(timer); view.destroy(); viewRef.current = null;};
+        return () => {
+            if (!readOnly) {
+                hostEl.removeEventListener("copy", onCopy, true);
+                hostEl.removeEventListener("cut", onCopy, true);
+                hostEl.removeEventListener("paste", onPaste, true);
+                hostEl.removeEventListener("drop", onDrop, true);
+            }
+            if (timer) window.clearInterval(timer);
+            view.destroy();
+            viewRef.current = null;
+        };
     }, [readOnly]);
 
     useEffect(() => {

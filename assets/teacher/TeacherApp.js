@@ -1,6 +1,7 @@
 import {useEffect, useState} from "https://esm.sh/react@18.2.0";
 import {api, h, postJson, studentNameOrId} from "../api.js";
 import {CodeEditor} from "../components/CodeEditor.js";
+import {hasPasteWarning, StudentActivityBadges, StudentActivityModal} from "../components/StudentActivity.js";
 import {TeacherLoginModal} from "./TeacherLoginModal.js";
 
 export function TeacherApp() {
@@ -9,6 +10,7 @@ export function TeacherApp() {
     const [students, setStudents] = useState({});
     const [selectedClassId, setSelectedClassId] = useState('all');
     const [expandedId, setExpandedId] = useState(null);
+    const [activityStudentId, setActivityStudentId] = useState(null);
     const [newClassName, setNewClassName] = useState('');
     const [editingClassId, setEditingClassId] = useState(null);
     const [editingClassName, setEditingClassName] = useState('');
@@ -260,11 +262,12 @@ export function TeacherApp() {
         ),
         h('section', {className: 'admin-grid'},
             visibleEntries.map(([id, student]) =>
-                h('article', {className: 'student-card', key: id},
+                h('article', {className: `student-card${hasPasteWarning(student) ? ' has-warning' : ''}`, key: id},
                     h('div', {className: 'card-head'},
                         h('div', {className: 'card-title-wrap'},
                             h('span', {className: 'card-title'}, studentNameOrId(student, id)),
-                            student.class_name && h('span', {className: 'card-badge'}, student.class_name)
+                            student.class_name && h('span', {className: 'card-badge'}, student.class_name),
+                            h(StudentActivityBadges, {student, onOpenStats: () => setActivityStudentId(id)})
                         ),
                         h('div', {className: 'card-actions'},
                             h('span', {className: `status ${student?.online ? 'online' : ''}`},
@@ -292,11 +295,17 @@ export function TeacherApp() {
                 h('div', {className: 'card-head'},
                     h('div', {className: 'card-title-wrap'},
                         h('span', {className: 'card-title'}, studentNameOrId(expanded, expandedId)),
-                        expanded?.class_name && h('span', {className: 'card-badge'}, expanded.class_name)
+                        expanded?.class_name && h('span', {className: 'card-badge'}, expanded.class_name),
+                        h(StudentActivityBadges, {student: expanded, onOpenStats: () => setActivityStudentId(expandedId)})
                     ),
                     h('div', {className: 'card-actions'},
                         h('span', {className: `status ${expanded?.online ? 'online' : ''}`},
                             expanded?.online ? 'online' : 'offline'),
+                        h('button', {
+                            className: 'open-btn',
+                            type: 'button',
+                            onClick: () => setActivityStudentId(expandedId)
+                        }, 'Активність'),
                         h('button', {
                             className: 'reset-btn',
                             type: 'button',
@@ -308,6 +317,15 @@ export function TeacherApp() {
                 ),
                 h(CodeEditor, {value: expanded?.code || '', readOnly: true})
             )
-        )
+        ),
+        activityStudentId && h(StudentActivityModal, {
+            studentId: activityStudentId,
+            student: students[activityStudentId],
+            onClose: () => setActivityStudentId(null),
+            onResetDone: (id) => setStudents(prev => prev[id] ? {
+                ...prev,
+                [id]: {...prev[id], paste_small_count: 0, paste_large_count: 0, blur_count: 0}
+            } : prev)
+        })
     );
 }

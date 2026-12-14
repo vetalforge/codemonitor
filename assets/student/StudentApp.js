@@ -109,6 +109,66 @@ export function StudentApp({studentId}) {
 
     const [stdinLine, setStdinLine] = useState('');
     const stdinInputRef = useRef(null);
+    const wasBlurredRef = useRef(false);
+
+    function reportStudentEvent(type, chars = 0, snippet = '') {
+        if (!activeToken || showPrompt) return;
+        postJson('/api/student/event', {
+            student_token: activeToken,
+            student_name: studentId || name,
+            type,
+            chars,
+            snippet
+        }).catch(() => {});
+    }
+
+    function handleExternalPaste({chars, text}) {
+        const type = chars <= 30 ? 'paste_small' : 'paste_large';
+        reportStudentEvent(type, chars, text);
+    }
+
+    useEffect(() => {
+        if (!activeToken || showPrompt) return undefined;
+        let blurTimer = null;
+
+        const markFocusLost = () => {
+            if (wasBlurredRef.current) return;
+            wasBlurredRef.current = true;
+            reportStudentEvent('blur');
+        };
+        const markFocusReturned = () => {
+            if (blurTimer) {
+                window.clearTimeout(blurTimer);
+                blurTimer = null;
+            }
+            wasBlurredRef.current = false;
+        };
+        const onVisibilityChange = () => {
+            if (document.hidden) {
+                markFocusLost();
+            } else {
+                markFocusReturned();
+            }
+        };
+        const onWindowBlur = () => {
+            if (blurTimer) window.clearTimeout(blurTimer);
+            blurTimer = window.setTimeout(() => {
+                if (document.hidden || !document.hasFocus()) {
+                    markFocusLost();
+                }
+            }, 100);
+        };
+
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('blur', onWindowBlur);
+        window.addEventListener('focus', markFocusReturned);
+        return () => {
+            if (blurTimer) window.clearTimeout(blurTimer);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+            window.removeEventListener('blur', onWindowBlur);
+            window.removeEventListener('focus', markFocusReturned);
+        };
+    }, [activeToken, showPrompt, studentId, name]);
 
     useEffect(() => {
         if (pendingPrompt !== null) {
@@ -263,7 +323,7 @@ export function StudentApp({studentId}) {
         ),
         h('section', {className: 'student-shell'},
             h('div', {className: 'student-editor'},
-                h(CodeEditor, {value: code, onChange: scheduleSave, onRun: runCode})
+                h(CodeEditor, {value: code, onChange: scheduleSave, onRun: runCode, onExternalPaste: handleExternalPaste})
             ),
             h('aside', {className: 'student-console'},
                 h('div', {className: 'console-head'},

@@ -27,7 +27,28 @@ function format_student_row(array $row, int $now): array {
         'class_code' => $row['class_code'] ?? null,
         'teacher_id' => isset($row['teacher_id']) && $row['teacher_id'] !== null ? (int) $row['teacher_id'] : null,
         'teacher_name' => $row['teacher_name'] ?? null,
+        'paste_small_count' => (int) ($row['paste_small_count'] ?? 0),
+        'paste_large_count' => (int) ($row['paste_large_count'] ?? 0),
+        'blur_count' => (int) ($row['blur_count'] ?? 0),
     ];
+}
+
+function can_access_student(PDO $pdo, string $token): bool {
+    if (is_admin_authenticated()) {
+        return true;
+    }
+    $teacher = current_teacher();
+    if ($teacher === null) {
+        return false;
+    }
+    $stmt = $pdo->prepare(
+        'SELECT 1 FROM students s
+         JOIN classes c ON c.id = s.class_id
+         WHERE s.token = ? AND c.teacher_id = ?
+         LIMIT 1'
+    );
+    $stmt->execute([$token, $teacher['id']]);
+    return (bool) $stmt->fetchColumn();
 }
 
 function handle_api_routes(string $method, string $path): void {
@@ -193,6 +214,139 @@ function handle_api_routes(string $method, string $path): void {
         ]);
     }
 
+    if ($method === 'POST' && $path === '/api/student/event') {
+        $data = request_json();
+        $token = resolve_student_token($data);
+        $type = $data['type'] ?? null;
+        $chars = isset($data['chars']) ? max(0, (int) $data['chars']) : 0;
+        $rawSnippet = is_string($data['snippet'] ?? null) ? $data['snippet'] : '';
+
+        $allowedTypes = [
+            'paste_small' => 'paste_small_count',
+            'paste_large' => 'paste_large_count',
+            'blur' => 'blur_count',
+        ];
+        if ($token === null || !is_string($type) || !isset($allowedTypes[$type])) {
+            json_response(['success' => false, 'error' => 'invalid_request'], 400);
+        }
+
+        $snippet = function_exists('mb_substr')
+            ? mb_substr($rawSnippet, 0, 2000, 'UTF-8')
+            : substr($rawSnippet, 0, 2000);
+
+        $pdo = db();
+        $now = time();
+        $col = $allowedTypes[$type];
+
+        $pdo->beginTransaction();
+        try {
+            $upd = $pdo->prepare("UPDATE students SET {$col} = {$col} + 1, last_seen = ? WHERE token = ?");
+            $upd->execute([$now, $token]);
+
+            if ($upd->rowCount() > 0) {
+                $ins = $pdo->prepare(
+                    'INSERT INTO student_events (student_token, event_type, char_count, snippet, created_at)
+                     VALUES (?, ?, ?, ?, ?)'
+                );
+                $ins->execute([$token, $type, $chars, $snippet, $now]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        json_response(['success' => true]);
+    }
+
+    if ($method === 'GET' && $path === '/api/student/events') {
+        $token = $_GET['token'] ?? null;
+        if (!is_string($token) || !preg_match('/^[a-zA-Z0-9_-]{2,64}$/', $token)) {
+            json_response(['success' => false, 'error' => 'invalid_request'], 400);
+        }
+
+        $pdo = db();
+        if (!is_admin_authenticated() && current_teacher() === null) {
+            json_response(['success' => false, 'error' => 'unauthorized'], 401);
+        }
+        if (!can_access_student($pdo, $token)) {
+            json_response(['success' => false, 'error' => 'forbidden'], 403);
+        }
+
+        $sStmt = $pdo->prepare(
+            'SELECT paste_small_count, paste_large_count, blur_count FROM students WHERE token = ? LIMIT 1'
+        );
+        $sStmt->execute([$token]);
+        $counts = $sStmt->fetch() ?: ['paste_small_count' => 0, 'paste_large_count' => 0, 'blur_count' => 0];
+
+        $eStmt = $pdo->prepare(
+            'SELECT id, event_type, char_count, snippet, created_at
+             FROM student_events
+             WHERE student_token = ?
+             ORDER BY created_at DESC, id DESC
+             LIMIT 100'
+        );
+        $eStmt->execute([$token]);
+
+        json_response([
+            'success' => true,
+            'counts' => [
+                'paste_small_count' => (int) $counts['paste_small_count'],
+                'paste_large_count' => (int) $counts['paste_large_count'],
+                'blur_count' => (int) $counts['blur_count'],
+            ],
+            'events' => array_map(static fn(array $r) => [
+                'id' => (int) $r['id'],
+                'type' => $r['event_type'],
+                'chars' => (int) $r['char_count'],
+                'snippet' => $r['snippet'],
+                'created_at' => (int) $r['created_at'],
+            ], $eStmt->fetchAll()),
+        ]);
+    }
+
+    if ($method === 'POST' && $path === '/api/student/events/reset') {
+        $data = request_json();
+        $token = $data['token'] ?? null;
+        $classId = isset($data['class_id']) ? (int) $data['class_id'] : 0;
+        $pdo = db();
+
+        if (!is_admin_authenticated() && current_teacher() === null) {
+            json_response(['success' => false, 'error' => 'unauthorized'], 401);
+        }
+
+        if (is_string($token) && preg_match('/^[a-zA-Z0-9_-]{2,64}$/', $token)) {
+            if (!can_access_student($pdo, $token)) {
+                json_response(['success' => false, 'error' => 'forbidden'], 403);
+            }
+            $pdo->beginTransaction();
+            $pdo->prepare('UPDATE students SET paste_small_count = 0, paste_large_count = 0, blur_count = 0 WHERE token = ?')->execute([$token]);
+            $pdo->prepare('DELETE FROM student_events WHERE student_token = ?')->execute([$token]);
+            $pdo->commit();
+            json_response(['success' => true]);
+        }
+
+        if ($classId > 0) {
+            if (!is_admin_authenticated()) {
+                $teacher = current_teacher();
+                $chk = $pdo->prepare('SELECT 1 FROM classes WHERE id = ? AND teacher_id = ? LIMIT 1');
+                $chk->execute([$classId, $teacher['id']]);
+                if (!$chk->fetchColumn()) {
+                    json_response(['success' => false, 'error' => 'forbidden'], 403);
+                }
+            }
+            $pdo->beginTransaction();
+            $pdo->prepare('UPDATE students SET paste_small_count = 0, paste_large_count = 0, blur_count = 0 WHERE class_id = ?')->execute([$classId]);
+            $pdo->prepare('DELETE FROM student_events WHERE student_token IN (SELECT token FROM students WHERE class_id = ?)')->execute([$classId]);
+            $pdo->commit();
+            json_response(['success' => true]);
+        }
+
+        json_response(['success' => false, 'error' => 'invalid_request'], 400);
+    }
+
     // --- Shared Student Reset (Superadmin or owning Teacher) ---
 
     if ($method === 'POST' && $path === '/api/reset') {
@@ -251,6 +405,7 @@ function handle_api_routes(string $method, string $path): void {
 
         $studentRows = $pdo->query(
             'SELECT s.token, s.name, s.code, s.last_seen, s.created_at, s.class_id,
+                    s.paste_small_count, s.paste_large_count, s.blur_count,
                     c.name AS class_name, c.code AS class_code,
                     t.id AS teacher_id, t.name AS teacher_name
              FROM students s
@@ -470,6 +625,7 @@ function handle_api_routes(string $method, string $path): void {
 
         $studentStmt = $pdo->prepare(
             'SELECT s.token, s.name, s.code, s.last_seen, s.created_at, s.class_id,
+                    s.paste_small_count, s.paste_large_count, s.blur_count,
                     c.name AS class_name, c.code AS class_code
              FROM students s
              JOIN classes c ON c.id = s.class_id
