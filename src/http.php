@@ -27,7 +27,44 @@ function base_url(): string {
 }
 
 function asset_url(string $path): string {
-    return base_url() . $path;
+    $url = base_url() . $path;
+    if (str_starts_with($path, '/assets/')) {
+        $filePath = dirname(__DIR__) . str_replace('/', DIRECTORY_SEPARATOR, $path);
+        if (is_file($filePath)) {
+            $mtime = filemtime($filePath);
+            if ($mtime !== false) {
+                $url .= (str_contains($url, '?') ? '&' : '?') . 'v=' . $mtime;
+            }
+        }
+    }
+    return $url;
+}
+
+function asset_import_map(): array {
+    $assetsDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'assets';
+    if (!is_dir($assetsDir)) {
+        return ['imports' => new stdClass()];
+    }
+
+    $imports = [];
+    $base = base_url();
+    $it = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($assetsDir, FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($it as $file) {
+        if (!$file->isFile() || strtolower($file->getExtension()) !== 'js') {
+            continue;
+        }
+        $rel = substr($file->getPathname(), strlen($assetsDir));
+        $rel = '/assets' . str_replace(DIRECTORY_SEPARATOR, '/', $rel);
+        if ($rel === '/assets/pyodide-worker.js') {
+            continue;
+        }
+        $imports[$base . $rel] = asset_url($rel);
+    }
+    ksort($imports);
+
+    return ['imports' => $imports ?: new stdClass()];
 }
 
 function request_json(): array {

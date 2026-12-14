@@ -35,7 +35,7 @@ export function usePyodide(codeRef) {
 
     function ensureWorker() {
         if (workerRef.current) return workerRef.current;
-        const worker = new Worker(api('/assets/pyodide-worker.js'));
+        const worker = new Worker(window.PYODIDE_WORKER_URL || api('/assets/pyodide-worker.js'));
         worker.onmessage = (event) => {
             const msg = event.data || {};
             if (msg.type === 'status') {
