@@ -77,12 +77,22 @@ export function usePyodide(codeRef) {
             }
             sab = sabRef.current;
         }
-        worker.postMessage({
-            type: 'run',
-            code: codeRef.current,
-            stdin: stdinRef.current,
-            sab
-        });
+        try {
+            worker.postMessage({
+                type: 'run',
+                code: codeRef.current,
+                stdin: stdinRef.current,
+                sab
+            });
+        } catch {
+            // Fallback to batch stdin if SharedArrayBuffer cannot be cloned to the worker.
+            worker.postMessage({
+                type: 'run',
+                code: codeRef.current,
+                stdin: stdinRef.current,
+                sab: null
+            });
+        }
     }
 
     function submitStdin(value) {

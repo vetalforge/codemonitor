@@ -39,7 +39,9 @@ self.onmessage = async (event) => {
 
     const code = typeof msg.code === "string" ? msg.code : "";
     const stdinText = typeof msg.stdin === "string" ? msg.stdin : "";
-    const sab = msg.sab instanceof SharedArrayBuffer ? msg.sab : null;
+    const sab = typeof SharedArrayBuffer !== "undefined" && msg.sab instanceof SharedArrayBuffer
+        ? msg.sab
+        : null;
 
     try {
         const py = await ensurePyodide();
