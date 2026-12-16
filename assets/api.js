@@ -5,6 +5,13 @@ export const api = (path) => `${base}${path}`;
 export const h = React.createElement;
 export const starterCode = "# Напишіть Python-код тут\n";
 
+const rawConfig = window.APP_CONFIG || {};
+export const APP_CONFIG = {
+    pollIntervalMs: Number(rawConfig.pollIntervalMs) > 0 ? Number(rawConfig.pollIntervalMs) : 2000,
+    heartbeatIntervalMs: Number(rawConfig.heartbeatIntervalMs) > 0 ? Number(rawConfig.heartbeatIntervalMs) : 10000,
+    autosaveDebounceMs: Number(rawConfig.autosaveDebounceMs) > 0 ? Number(rawConfig.autosaveDebounceMs) : 3000,
+};
+
 export async function postJson(path, payload) {
     const resp = await fetch(api(path), {
         method: "POST",

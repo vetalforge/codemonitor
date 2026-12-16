@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "https://esm.sh/react@18.2.0";
-import {api, getOrCreateStudentToken, h, postJson, resetStudentToken, starterCode} from "../api.js";
+import {api, APP_CONFIG, getOrCreateStudentToken, h, postJson, resetStudentToken, starterCode} from "../api.js";
 import {CodeEditor} from "../components/CodeEditor.js";
 import {usePyodide} from "../hooks/usePyodide.js";
 import {NamePrompt} from "./NamePrompt.js";
@@ -198,7 +198,7 @@ export function StudentApp({studentId}) {
                 })
                 .catch(() => setState('connection error'));
             postJson('/api/heartbeat', {student_name: studentId, create: true}).catch(() => setState('connection error'));
-            const t = setInterval(() => postJson('/api/heartbeat', {student_name: studentId, create: true}).catch(() => setState('connection error')), 5000);
+            const t = setInterval(() => postJson('/api/heartbeat', {student_name: studentId, create: true}).catch(() => setState('connection error')), APP_CONFIG.heartbeatIntervalMs);
             return () => clearInterval(t);
         }
 
@@ -232,7 +232,7 @@ export function StudentApp({studentId}) {
                     .catch(() => setState('connection error'));
             };
             sendHeartbeat();
-            const t = setInterval(sendHeartbeat, 5000);
+            const t = setInterval(sendHeartbeat, APP_CONFIG.heartbeatIntervalMs);
             return () => {alive = false; clearInterval(t);};
         }
     }, [studentId, name]);
@@ -246,7 +246,7 @@ export function StudentApp({studentId}) {
             postJson('/api/code', {student_token: activeToken, student_name: studentId || name, code: next})
                 .then(() => setState('saved'))
                 .catch(() => setState('connection error'));
-        }, 300);
+        }, APP_CONFIG.autosaveDebounceMs);
     }
 
     const studentLabel = studentId ? `Student ${studentId}` : name;

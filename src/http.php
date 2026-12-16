@@ -79,3 +79,33 @@ function json_response(array $payload, int $status = 200): never {
     echo json_encode($payload, JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+function app_config(): array {
+    static $cfg = null;
+    if ($cfg !== null) {
+        return $cfg;
+    }
+    $configPath = ROOT_DIR . DIRECTORY_SEPARATOR . 'config.php';
+    if (is_file($configPath)) {
+        $loaded = require $configPath;
+        if (is_array($loaded)) {
+            $cfg = $loaded;
+            return $cfg;
+        }
+    }
+    $cfg = [];
+    return $cfg;
+}
+
+function client_config(): array {
+    $cfg = app_config();
+    $posInt = static function (string $key, int $default) use ($cfg): int {
+        $val = $cfg[$key] ?? null;
+        return is_numeric($val) && (int) $val > 0 ? (int) $val : $default;
+    };
+    return [
+        'pollIntervalMs' => $posInt('poll_interval_ms', 2000),
+        'heartbeatIntervalMs' => $posInt('heartbeat_interval_ms', 10000),
+        'autosaveDebounceMs' => $posInt('autosave_debounce_ms', 3000),
+    ];
+}

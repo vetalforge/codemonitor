@@ -68,6 +68,7 @@ function render_page(string $title, string $mode, ?string $studentId = null): ne
             window.APP_BASE = <?= json_encode(base_url()) ?>;
             window.ADMIN_AUTH = <?= json_encode($adminAuth) ?>;
             window.TEACHER_AUTH = <?= json_encode($teacher) ?>;
+            window.APP_CONFIG = <?= json_encode(client_config()) ?>;
             window.PYODIDE_WORKER_URL = <?= json_encode(asset_url('/assets/pyodide-worker.js'), JSON_UNESCAPED_SLASHES) ?>;
         </script>
         <script type="module" src="<?= htmlspecialchars(asset_url('/assets/app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>

@@ -1,5 +1,5 @@
 import {useEffect, useState} from "https://esm.sh/react@18.2.0";
-import {api, h, postJson, studentNameOrId} from "../api.js";
+import {api, APP_CONFIG, h, postJson, studentNameOrId} from "../api.js";
 import {CodeEditor} from "../components/CodeEditor.js";
 import {hasPasteWarning, StudentActivityBadges, StudentActivityModal} from "../components/StudentActivity.js";
 import {AdminLoginModal} from "./AdminLoginModal.js";
@@ -42,7 +42,7 @@ export function AdminApp() {
         if (!authenticated) return undefined;
         const aliveRef = {current: true};
         loadSession(aliveRef);
-        const timer = setInterval(() => loadSession(aliveRef), 800);
+        const timer = setInterval(() => loadSession(aliveRef), APP_CONFIG.pollIntervalMs);
         return () => {aliveRef.current = false; clearInterval(timer);};
     }, [authenticated]);
 
